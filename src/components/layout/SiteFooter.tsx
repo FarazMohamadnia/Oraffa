@@ -9,6 +9,7 @@ export function SiteFooter() {
       <div className="container-oraffa relative grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4 lg:col-span-1">
           <div className="text-2xl font-extrabold">{brand.name}</div>
+          <p className="brand-motto text-base text-teal-soft">{brand.motto}</p>
           <p className="max-w-sm text-sm leading-7 text-white/75">{brand.description}</p>
         </div>
 

@@ -1,9 +1,11 @@
 @import "@fontsource-variable/vazirmatn/wght.css";
+@import "@fontsource/noto-naskh-arabic/arabic-700.css";
 @import "tailwindcss";
 
 @theme {
   --font-sans: "Vazirmatn Variable", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Vazirmatn Variable", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --font-motto: "Noto Naskh Arabic", "Vazirmatn Variable", serif;
 
   --color-brand: #0d5d90;
   --color-brand-deep: #08486f;
@@ -121,6 +123,13 @@
     line-height: 1.15;
     letter-spacing: -0.02em;
     color: var(--color-ink);
+  }
+
+  .brand-motto {
+    font-family: var(--font-motto);
+    font-weight: 700;
+    line-height: 1.7;
+    letter-spacing: 0;
   }
 
   .muted {
