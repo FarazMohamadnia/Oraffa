@@ -49,7 +49,7 @@ export function SiteHeader() {
           />
           <span className="leading-tight">
             <span className="block text-xl font-extrabold tracking-tight text-ink">{brand.name}</span>
-            <span className="block text-xs font-medium text-ink-muted">{brand.englishName}</span>
+            <span className="brand-motto block text-[0.7rem] text-teal-deep md:text-xs">{brand.motto}</span>
           </span>
         </Link>
 

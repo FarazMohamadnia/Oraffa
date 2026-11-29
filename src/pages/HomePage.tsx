@@ -49,7 +49,7 @@ export function HomePage() {
               مؤسسه علمی آموزشی
             </div>
 
-            <div className="mb-5 flex justify-start [&_*]:!text-[clamp(2.8rem,8vw,4.8rem)]">
+            <div className="mb-4 flex justify-start [&_*]:!text-[clamp(2.8rem,8vw,4.8rem)]">
               <TrueFocus
                 sentence={brand.name}
                 blurAmount={6}
@@ -60,7 +60,11 @@ export function HomePage() {
               />
             </div>
 
-            <h1 className="display-title text-balance text-4xl sm:text-5xl md:text-6xl">
+            <p className="brand-motto mb-5 text-xl text-teal-deep sm:text-2xl md:text-3xl">
+              {brand.motto}
+            </p>
+
+            <h1 className="display-title text-balance text-3xl sm:text-4xl md:text-5xl">
               {brand.tagline}
             </h1>
             <p className="muted mt-5 max-w-xl text-base leading-8 md:text-lg">
