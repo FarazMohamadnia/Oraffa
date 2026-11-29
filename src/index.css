@@ -128,8 +128,9 @@
   .brand-motto {
     font-family: var(--font-motto);
     font-weight: 700;
-    line-height: 1.7;
+    line-height: 1.65;
     letter-spacing: 0;
+    text-wrap: balance;
   }
 
   .muted {

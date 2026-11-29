@@ -10,13 +10,13 @@ import type {
 
 export const brand = {
   name: 'عرفا',
-  motto: 'عالمان راه فرهنگ و اندیشه',
+  motto: 'موسسه عالمان راه فرهنگ و اندیشه',
   tagline: 'مسیر یادگیری را حرفه‌ای‌تر طی کنید',
   description:
     'مؤسسه عرفا با تکیه بر اساتید مجرب، آموزش‌های کاربردی و محیطی پویا، مسیر یادگیری را برای علاقه‌مندان هموار کرده است.',
   primary: '#0D5D90',
   secondary: '#139895',
-  logo: '/images/brand/logo.png',
+  logo: '/images/brand/logo-fa.png',
   heroImage: '/images/brand/hero.jpg',
 }
 
