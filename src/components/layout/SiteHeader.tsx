@@ -41,15 +41,17 @@ export function SiteHeader() {
       )}
     >
       <div className="container-oraffa flex h-[72px] items-center justify-between gap-4">
-        <Link to="/" className="group flex items-center gap-3" aria-label={brand.name}>
+        <Link to="/" className="group flex max-w-[min(100%,20rem)] items-center gap-3" aria-label={brand.name}>
           <img
             src={brand.logo}
             alt={brand.name}
-            className="h-11 w-11 rounded-2xl object-cover shadow-[0_10px_24px_rgba(13,93,144,0.2)] transition-transform duration-200 group-hover:-translate-y-0.5"
+            className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-[0_10px_24px_rgba(13,93,144,0.2)] transition-transform duration-200 group-hover:-translate-y-0.5"
           />
-          <span className="leading-tight">
+          <span className="min-w-0 leading-tight">
             <span className="block text-xl font-extrabold tracking-tight text-ink">{brand.name}</span>
-            <span className="brand-motto block text-[0.7rem] text-teal-deep md:text-xs">{brand.motto}</span>
+            <span className="brand-motto mt-0.5 block text-[0.68rem] text-teal-deep sm:text-[0.75rem] md:text-[0.8rem]">
+              {brand.motto}
+            </span>
           </span>
         </Link>
 
