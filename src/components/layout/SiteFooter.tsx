@@ -8,8 +8,8 @@ export function SiteFooter() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(19,152,149,0.25),transparent_40%),radial-gradient(circle_at_90%_30%,rgba(13,93,144,0.35),transparent_35%)]" />
       <div className="container-oraffa relative grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4 lg:col-span-1">
-          <div className="text-2xl font-extrabold">{brand.name}</div>
           <p className="brand-motto text-base text-teal-soft">{brand.motto}</p>
+          <div className="mt-1 text-2xl font-extrabold">{brand.name}</div>
           <p className="max-w-sm text-sm leading-7 text-white/75">{brand.description}</p>
         </div>
 
