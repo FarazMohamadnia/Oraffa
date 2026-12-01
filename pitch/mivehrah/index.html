@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>میوه‌راه — Pitch Deck & Roadmap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --forest: #0F3D2E;
+      --forest-mid: #1B5E45;
+      --leaf: #2D6A4F;
+      --mint: #95D5B2;
+      --mist: #E8F5EE;
+      --paper: #F4FAF6;
+      --ink: #14201A;
+      --ink-soft: #3D5248;
+      --citrus: #E85D04;
+      --citrus-soft: #FF9F1C;
+      --peach: #FFD6A5;
+      --white: #FFFFFF;
+      --line: rgba(15, 61, 46, 0.12);
+      --shadow: 0 18px 48px rgba(15, 61, 46, 0.10);
+      --radius: 18px;
+      --font: "Vazirmatn", system-ui, sans-serif;
+      --display: "Fraunces", "Vazirmatn", serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: #0a241c;
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.screen-mode {
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    .progress-bar {
+      position: fixed;
+      top: 0; right: 0;
+      height: 3px;
+      width: 0;
+      background: linear-gradient(90deg, var(--citrus), var(--mint));
+      z-index: 1000;
+      transition: width 0.35s ease;
+    }
+
+    .slide-deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    @media (min-width: 769px) {
+      .slide-deck {
+        max-width: calc(100vh * 16 / 9);
+        max-height: calc(100vw * 9 / 16);
+        margin: auto;
+        position: absolute;
+        inset: 0;
+        border-radius: 12px;
+        box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+        overflow: hidden;
+      }
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: 48px 56px 64px;
+      background:
+        radial-gradient(ellipse 80% 60% at 100% 0%, rgba(149, 213, 178, 0.28), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 0% 100%, rgba(232, 93, 4, 0.08), transparent 50%),
+        linear-gradient(160deg, var(--paper) 0%, #fff 48%, var(--mist) 100%);
+      overflow: hidden;
+    }
+
+    .slide.active { display: flex; flex-direction: column; }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(45, 106, 79, 0.04) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 70% 60%, rgba(15, 61, 46, 0.035) 0 1px, transparent 1.5px);
+      background-size: 28px 28px, 36px 36px;
+      pointer-events: none;
+    }
+
+    .slide-content {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--leaf);
+      margin-bottom: 12px;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 18px;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--citrus);
+    }
+
+    h1 {
+      font-size: clamp(36px, 4.6vw, 58px);
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--forest);
+    }
+
+    h2 {
+      font-size: clamp(28px, 3.4vw, 42px);
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--forest);
+      margin-bottom: 8px;
+    }
+
+    h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--forest);
+      margin-bottom: 6px;
+    }
+
+    .lead {
+      font-size: clamp(16px, 1.5vw, 20px);
+      line-height: 1.75;
+      color: var(--ink-soft);
+      max-width: 52ch;
+    }
+
+    .latin {
+      font-family: var(--display);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .logo-orb {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 30% 30%, var(--citrus-soft), var(--citrus) 55%, #c2410c),
+        var(--citrus);
+      box-shadow: inset 0 -8px 16px rgba(0,0,0,0.15), 0 10px 24px rgba(232, 93, 4, 0.28);
+      position: relative;
+    }
+
+    .logo-orb::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 18px;
+      top: 8px;
+      right: 10px;
+      background: var(--forest);
+      border-radius: 40% 40% 45% 45%;
+      transform: rotate(-18deg);
+      opacity: 0.85;
+    }
+
+    .brand-name {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--forest);
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 28px;
+      flex: 1;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .grid-6 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.78);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .card.dark {
+      background: linear-gradient(160deg, var(--forest) 0%, var(--forest-mid) 100%);
+      color: #fff;
+      border: none;
+    }
+
+    .card.dark h3, .card.dark .num { color: #fff; }
+    .card.dark p { color: rgba(255,255,255,0.82); }
+
+    .card.accent {
+      background: linear-gradient(145deg, #fff7ed, #fff);
+      border-color: rgba(232, 93, 4, 0.22);
+    }
+
+    .card p {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+    }
+
+    .num {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--citrus);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--mist);
+      color: var(--forest);
+      font-size: 16px;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 61, 46, 0.07);
+      color: var(--forest);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .pill.hot {
+      background: rgba(232, 93, 4, 0.12);
+      color: #9a3412;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .hero-panel {
+      border-radius: 24px;
+      padding: 28px;
+      background:
+        linear-gradient(155deg, rgba(15,61,46,0.96), rgba(27,94,69,0.92)),
+        var(--forest);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      min-height: 360px;
+      box-shadow: 0 24px 50px rgba(15, 61, 46, 0.28);
+    }
+
+    .hero-panel::after {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      right: -60px;
+      bottom: -70px;
+      background: radial-gradient(circle, rgba(255,159,28,0.45), transparent 70%);
+    }
+
+    .hero-panel .quote {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.55;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+      margin-top: 28px;
+    }
+
+    .hero-stats div {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .hero-stats strong {
+      display: block;
+      font-size: 22px;
+      margin-bottom: 4px;
+    }
+
+    .hero-stats span {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 22px;
+      align-items: stretch;
+    }
+
+    .flow-step {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      position: relative;
+      text-align: center;
+    }
+
+    .flow-step .step-n {
+      width: 28px;
+      height: 28px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: var(--forest);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .flow-step h3 { font-size: 14px; margin-bottom: 4px; }
+    .flow-step p { font-size: 12px; line-height: 1.55; }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      align-items: stretch;
+      margin-top: 18px;
+      flex: 1;
+    }
+
+    .compare .vs {
+      align-self: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--citrus);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 10px 24px rgba(232,93,4,0.28);
+    }
+
+    .list-check {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .list-check li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink-soft);
+    }
+
+    .list-check li::before {
+      content: "✓";
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--mist);
+      color: var(--leaf);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 1px;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+      position: relative;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      top: 22px;
+      right: 6%;
+      left: 6%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--mint), var(--citrus));
+      opacity: 0.55;
+      z-index: 0;
+    }
+
+    .phase {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px 16px 16px;
+      position: relative;
+      z-index: 1;
+      box-shadow: var(--shadow);
+    }
+
+    .phase .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--citrus);
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px rgba(232,93,4,0.35);
+      margin-bottom: 14px;
+    }
+
+    .phase .when {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--citrus);
+      margin-bottom: 6px;
+    }
+
+    .phase ul {
+      margin-top: 10px;
+      padding-right: 14px;
+      color: var(--ink-soft);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .phase h3 { font-size: 16px; }
+
+    .chart-wrap {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      height: 100%;
+      min-height: 280px;
+      box-shadow: var(--shadow);
+    }
+
+    .footer-meta {
+      margin-top: auto;
+      padding-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: rgba(15,61,46,0.45);
+      font-size: 12px;
+    }
+
+    .nav-controls {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 1000;
+      background: rgba(15, 61, 46, 0.88);
+      backdrop-filter: blur(10px);
+      padding: 8px 12px;
+      border-radius: 999px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+
+    .nav-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .nav-btn:hover { background: rgba(255,255,255,0.22); }
+
+    .slide-counter {
+      color: rgba(255,255,255,0.78);
+      font-size: 13px;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .kpi {
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      padding: 16px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi .v {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--forest);
+      margin-bottom: 4px;
+    }
+
+    .kpi .l {
+      font-size: 12px;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 13.5px;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .table th, .table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+    }
+
+    .table th {
+      background: var(--forest);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .table tr:last-child td { border-bottom: none; }
+    .table td.good { color: var(--leaf); font-weight: 700; }
+    .table td.bad { color: #b45309; }
+
+    .cta-box {
+      margin-top: 20px;
+      padding: 22px 24px;
+      border-radius: 20px;
+      background: linear-gradient(120deg, var(--forest), #1f6b4f);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 20px 40px rgba(15,61,46,0.25);
+    }
+
+    .cta-box h3 { color: #fff; font-size: 22px; margin-bottom: 4px; }
+    .cta-box p { color: rgba(255,255,255,0.8); font-size: 14px; }
+
+    .cta-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--citrus);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .mini-ui {
+      background: #fff;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mini-ui-head {
+      background: var(--forest);
+      color: #fff;
+      padding: 14px 16px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .mini-ui-body { padding: 14px; display: grid; gap: 10px; flex: 1; }
+
+    .fruit-row {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--mist);
+    }
+
+    .fruit-emoji {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+    }
+
+    .price-pair {
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .price-pair .m { color: var(--ink-soft); text-decoration: line-through; }
+    .price-pair .o { color: var(--forest); font-weight: 800; font-size: 14px; }
+
+    .buy-btn {
+      margin-top: auto;
+      background: var(--citrus);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-weight: 800;
+      font-family: var(--font);
+      font-size: 14px;
+    }
+
+    /* Print / PDF — lock desktop layouts so mobile breakpoints never collapse pages */
+    @media print {
+      @page {
+        size: 13.333in 7.5in;
+        margin: 0;
+      }
+
+      html, body {
+        background: #fff !important;
+        width: 1280px !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      .progress-bar, .nav-controls { display: none !important; }
+
+      .slide-deck {
+        position: static !important;
+        width: 1280px !important;
+        max-width: none !important;
+        max-height: none !important;
+        height: auto !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 1280px !important;
+        height: 720px !important;
+        padding: 44px 52px 52px !important;
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: hidden !important;
+      }
+
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .grid-2 { grid-template-columns: 1.05fr 0.95fr !important; }
+      .grid-3 { grid-template-columns: repeat(3, 1fr) !important; }
+      .grid-4, .kpi-row { grid-template-columns: repeat(4, 1fr) !important; }
+      .grid-6 { grid-template-columns: repeat(3, 1fr) !important; }
+      .flow { grid-template-columns: repeat(5, 1fr) !important; }
+      .timeline {
+        grid-template-columns: repeat(4, 1fr) !important;
+      }
+      .timeline::before { display: block !important; }
+      .compare { grid-template-columns: 1fr auto 1fr !important; }
+      .cta-box { flex-direction: row !important; align-items: center !important; }
+    }
+
+    @media screen and (max-width: 900px) {
+      .slide { padding: 28px 20px 72px; }
+      .grid-2, .grid-3, .grid-4, .grid-6, .flow, .timeline, .kpi-row, .compare {
+        grid-template-columns: 1fr;
+      }
+      .compare .vs { margin: 0 auto; }
+      .timeline::before { display: none; }
+      .cta-box { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body class="screen-mode">
+  <div class="progress-bar" id="progressBar"></div>
+
+  <div class="slide-deck" id="deck">
+
+    <!-- 1. Title -->
+    <section class="slide active" data-title="عنوان">
+      <div class="slide-content">
+        <div class="grid-2" style="align-items:center;">
+          <div>
+            <div class="brand-mark">
+              <div class="logo-orb" aria-hidden="true"></div>
+              <div>
+                <div class="brand-name">میوه‌راه</div>
+                <div class="brand-sub latin">MivehRah · Iran Fresh Supply</div>
+              </div>
+            </div>
+            <h1>میوه تازه از میدان تا در خانه — بدون واسطهٔ اضافه</h1>
+            <p class="lead" style="margin-top:16px;">
+              پلتفرم اشتراک و سفارش کیلوئی میوه برای خانوارهای شهری ایران؛
+              قیمت نزدیک تره‌بار، زمان تحویل مشخص، پرداخت درب منزل، و بسته‌بندی محافظ.
+            </p>
+            <div class="tag-row">
+              <span class="pill hot">Pitch Deck + Roadmap</span>
+              <span class="pill">بازار ایران · ۱۴۰۵</span>
+              <span class="pill">B2C · Hyperlocal Fresh</span>
+            </div>
+          </div>
+          <div class="hero-panel">
+            <div class="quote">«قیمت میدان را می‌بینی، قیمت ما را می‌بینی، کیلو را می‌زنی، آدرس می‌دهی — تمام.»</div>
+            <div class="hero-stats">
+              <div><strong>۶ لایه</strong><span>حذف واسطه در زنجیره</span></div>
+              <div><strong>COD+</strong><span>پرداخت درب منزل هوشمند</span></div>
+              <div><strong>Slot</strong><span>زمان تحویل قابل انتخاب</span></div>
+              <div><strong>Referral</strong><span>رشد ویروسی با تخفیف</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · طرح اجرایی ایران</span><span>۰۱ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 2. Problem -->
+    <section class="slide" data-title="مسئله">
+      <div class="slide-content">
+        <div class="eyebrow">مسئله واقعی خانوار ایرانی</div>
+        <h2>میوه‌ای که می‌خریم، گران‌تر از ارزشش و مبهم‌تر از کیفیتش است</h2>
+        <p class="lead">از باغ تا یخچال خانه، چند دست جابه‌جایی، چند بار سود، و یک بی‌اعتمادی مزمن.</p>
+        <div class="grid-3" style="flex:1;">
+          <div class="card">
+            <div class="icon-badge">۱</div>
+            <h3>تورم زنجیره تأمین</h3>
+            <p>کشاورز → جمع‌آور → میدان → عمده‌فروش → خرده‌فروش → اپ/پیک. هر حلقه حاشیه می‌گیرد؛ خانوار آخرین نفر است.</p>
+          </div>
+          <div class="card">
+            <div class="icon-badge">۲</div>
+            <h3>بی‌ثباتی قیمت روزانه</h3>
+            <p>مردم ایران عادت دارند قیمت تره‌بار را چک کنند. فروشگاه آنلاین بدون شفافیت قیمت میدان، اعتماد نمی‌سازد.</p>
+          </div>
+          <div class="card">
+            <div class="icon-badge">۳</div>
+            <h3>ریسک کیفیت و وزن</h3>
+            <p>له‌شدگی، میوه زیر‌رس، کم‌فروشی کیلو، و نبود زمان دقیق تحویل — به‌ویژه در ترافیک تهران و کلان‌شهرها.</p>
+          </div>
+          <div class="card accent">
+            <div class="icon-badge">۴</div>
+            <h3>فرهنگ پرداخت نقدی</h3>
+            <p>برای خرید تازه، COD هنوز غالب است؛ اما بدون کنترل تقلب، مدل پرداخت درب منزل می‌سوزد.</p>
+          </div>
+          <div class="card">
+            <div class="icon-badge">۵</div>
+            <h3>رقابت زمان و اعتماد</h3>
+            <p>سوپرمارکت آنلاین هست؛ اما «قیمت نزدیک میدان + سادگی کیلوئی + بسته‌بندی محافظ» هنوز خالی است.</p>
+          </div>
+          <div class="card">
+            <div class="icon-badge">۶</div>
+            <h3>هزینه فرصت خانوار</h3>
+            <p>رفتن به میدان/تره‌بار وقت‌گیر است؛ خرید عجله‌ای از مغازهٔ سر کوچه هم گران‌تر و محدودتر است.</p>
+          </div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · مسئله</span><span>۰۲ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 3. Opportunity -->
+    <section class="slide" data-title="فرصت">
+      <div class="slide-content">
+        <div class="eyebrow">فرصت بازار ایران</div>
+        <h2>تازه‌خوری پرتکرار + حساسیت قیمت = بازار آماده برای مدل «میدان شفاف»</h2>
+        <div class="kpi-row" style="grid-template-columns:repeat(4,1fr); margin-top:12px;">
+          <div class="kpi"><div class="v">تهران+</div><div class="l">فاز اول: تهران و حومه با چگالی سفارش بالا</div></div>
+          <div class="kpi"><div class="v">هفتگی</div><div class="l">سبد میوه خانوار رفتار تکرارشونده دارد</div></div>
+          <div class="kpi"><div class="v">میدان</div><div class="l">قیمت مرجع قابل استناد برای اعتمادسازی</div></div>
+          <div class="kpi"><div class="v">تلگرام</div><div class="l">کانال رشد ارگانیک و ریفرال قوی در ایران</div></div>
+        </div>
+        <div class="grid-2" style="margin-top:14px; flex:1; min-height:0;">
+          <ul class="list-check" style="margin-top:0; align-content:center;">
+            <li>ایران تولیدکننده قوی میوه است؛ مشکل دسترسی ارزان و مطمئن در شهر است، نه کمبود محصول.</li>
+            <li>کاربر ایرانی «قیمت منصفانه» را با تره‌بار می‌سنجد، نه با سوپرمارکت لوکس.</li>
+            <li>اشتراک ارزان = جذب مخاطب؛ حاشیهٔ کم روی کیلو = حفظ وفاداری.</li>
+          </ul>
+          <div class="chart-wrap" style="min-height:0; height:100%; display:flex; flex-direction:column;">
+            <canvas id="priceChart" style="flex:1; max-height:220px;"></canvas>
+            <p style="margin-top:8px;font-size:11px;color:var(--ink-soft);text-align:center;">شکاف قیمت تخمینی (شاخص نسبی): باغ / میدان / محله / سوپرآنلاین / میوه‌راه</p>
+          </div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · فرصت</span><span>۰۳ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 4. Solution -->
+    <section class="slide" data-title="راه‌حل">
+      <div class="slide-content">
+        <div class="eyebrow">راه‌حل</div>
+        <h2>میوه‌راه = میدان شفاف + تحویل زمان‌بندی‌شده + اعتماد COD</h2>
+        <div class="compare">
+          <div class="card">
+            <h3>وضع موجود</h3>
+            <ul class="list-check">
+              <li>قیمت مبهم نسبت به میدان</li>
+              <li>زمان تحویل نامشخص</li>
+              <li>بسته‌بندی عمومی و آسیب‌پذیر</li>
+              <li>پرداخت آنلاین اجباری یا COD بی‌کنترل</li>
+              <li>خرید پیچیده با ده‌ها فیلتر</li>
+            </ul>
+          </div>
+          <div class="vs">VS</div>
+          <div class="card dark">
+            <h3>میوه‌راه</h3>
+            <ul class="list-check" style="margin-top:12px;">
+              <li style="color:rgba(255,255,255,.9)">نمایش قیمت میدان در کنار قیمت سایت</li>
+              <li style="color:rgba(255,255,255,.9)">انتخاب بازهٔ تحویل توسط کاربر</li>
+              <li style="color:rgba(255,255,255,.9)">بسته‌بندی ضدضربه و ضدهوازدگی</li>
+              <li style="color:rgba(255,255,255,.9)">COD با هشدار و ابطال در صورت تخلف</li>
+              <li style="color:rgba(255,255,255,.9)">کیلو + آدرس + یک دکمه ارسال</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · راه‌حل</span><span>۰۴ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 5. Product UX -->
+    <section class="slide" data-title="محصول">
+      <div class="slide-content">
+        <div class="eyebrow">تجربه محصول</div>
+        <h2>یک مسیر خرید؛ شش اهرم اعتماد</h2>
+        <div class="grid-6" style="margin-top:14px; flex:0 0 auto;">
+          <div class="flow-step"><div class="step-n">۱</div><h3>اشتراک ارزان</h3><p>ورود کم‌اصطکاک برای ساخت مخاطب؛ قیمت نزدیک میدان</p></div>
+          <div class="flow-step"><div class="step-n">۲</div><h3>زمان تحویل</h3><p>انتخاب اسلات واقعی بر اساس ظرفیت منطقه</p></div>
+          <div class="flow-step"><div class="step-n">۳</div><h3>COD هوشمند</h3><p>اشتباه/تقلب → هشدار → ابطال خودکار</p></div>
+          <div class="flow-step"><div class="step-n">۴</div><h3>خرید کیلوئی</h3><p>قیمت میدان | قیمت ما | کیلو | آدرس | ارسال</p></div>
+          <div class="flow-step"><div class="step-n">۵</div><h3>بسته‌بندی خاص</h3><p>حفاظت فیزیکی + برندینگ قابل اشتراک‌گذاری</p></div>
+          <div class="flow-step"><div class="step-n">۶</div><h3>معرفی دوستان</h3><p>تخفیف دوسویه برای رشد شبکه‌ای</p></div>
+        </div>
+        <div class="mini-ui" style="margin-top:14px; flex:1; min-height:0; max-height:250px;">
+          <div class="mini-ui-head">سفارش سریع میوه‌راه — نمونه UX</div>
+          <div class="mini-ui-body" style="grid-template-columns:1fr 1fr 1fr; gap:10px; align-content:center;">
+            <div class="fruit-row" style="grid-template-columns:36px 1fr auto;">
+              <div class="fruit-emoji">🍊</div>
+              <div><strong style="font-size:13px;">پرتقال تامسون</strong><div style="font-size:11px;color:var(--ink-soft);">درجه یک</div></div>
+              <div class="price-pair"><div class="m">میدان: ۴۸٬۰۰۰</div><div class="o">۵۲٬۰۰۰</div></div>
+            </div>
+            <div class="fruit-row" style="grid-template-columns:36px 1fr auto;">
+              <div class="fruit-emoji">🍎</div>
+              <div><strong style="font-size:13px;">سیب قرمز</strong><div style="font-size:11px;color:var(--ink-soft);">دماوند</div></div>
+              <div class="price-pair"><div class="m">میدان: ۶۰٬۰۰۰</div><div class="o">۶۵٬۰۰۰</div></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;justify-content:center;">
+              <div class="pill hot" style="justify-content:center;">۳ کیلو · اسلات ۱۶–۱۸</div>
+              <button class="buy-btn" style="margin:0;">آدرس + ارسال</button>
+            </div>
+          </div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · محصول</span><span>۰۵ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 6. Value chain -->
+    <section class="slide" data-title="زنجیره ارزش">
+      <div class="slide-content">
+        <div class="eyebrow">حذف واسطه</div>
+        <h2>ما خرده‌فروش نیستیم؛ لایهٔ اضافه را برمی‌داریم</h2>
+        <p class="lead">تأمین از میدان مرکزی / باغ منتخب، سورتینگ سبک، بسته‌بندی، و تحویل مستقیم به خانوار.</p>
+        <div class="flow" style="margin-top:28px;">
+          <div class="flow-step"><div class="step-n">باغ</div><h3>تأمین</h3><p>قرارداد فصلی با باغ یا خرید عمده میدان</p></div>
+          <div class="flow-step"><div class="step-n">هاب</div><h3>سورت</h3><p>درجه‌بندی، توزین دقیق، کنترل کیفیت</p></div>
+          <div class="flow-step"><div class="step-n">پک</div><h3>بسته‌بندی</h3><p>ضربه‌گیر، تهویه، لیبل برند</p></div>
+          <div class="flow-step"><div class="step-n">اسلات</div><h3>مسیریابی</h3><p>تجمیع سفارش‌های هم‌منطقه</p></div>
+          <div class="flow-step"><div class="step-n">خانه</div><h3>تحویل</h3><p>COD / تأیید وزن درب منزل</p></div>
+        </div>
+        <div class="grid-3" style="margin-top:18px;">
+          <div class="card dark"><div class="num" style="color:var(--mint);">−۲ تا ۳</div><h3>حلقهٔ واسطه</h3><p>کاهش دست‌به‌دست شدن نسبت به مسیر سنتی مغازه</p></div>
+          <div class="card"><div class="num">۵–۱۲٪</div><h3>مارک‌آپ هدف</h3><p>کمی بالاتر از میدان؛ خیلی پایین‌تر از خرده‌فروشی لوکس</p></div>
+          <div class="card accent"><div class="num">۱ دکمه</div><h3>اصطکاک خرید</h3><p>حداقل تصمیم؛ حداکثر شفافیت قیمت</p></div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · زنجیره ارزش</span><span>۰۶ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 7. Business model -->
+    <section class="slide" data-title="مدل درآمدی">
+      <div class="slide-content">
+        <div class="eyebrow">مدل کسب‌وکار</div>
+        <h2>اشتراک برای جذب؛ کیلو برای سود پایدار</h2>
+        <div class="grid-3" style="flex:1; align-content:start;">
+          <div class="card">
+            <div class="icon-badge">A</div>
+            <h3>اشتراک پایه (ارزان)</h3>
+            <p>عضویت ماهانه کم‌هزینه برای دسترسی به قیمت میدان‌محور، اسلات‌های بهتر، و اولویت تحویل. هدف: CAC پایین و عادت خرید هفتگی.</p>
+          </div>
+          <div class="card dark">
+            <div class="icon-badge" style="background:rgba(255,255,255,.12);color:#fff;">B</div>
+            <h3>حاشیه روی کیلو</h3>
+            <p>سود اصلی از اختلاف کوچک نسبت به میدان + بهینه‌سازی مسیر. نه گران‌فروشی؛ کارآمدی عملیات.</p>
+          </div>
+          <div class="card accent">
+            <div class="icon-badge">C</div>
+            <h3>ریفرال و باندل</h3>
+            <p>تخفیف معرفی، سبد خانواده، و پک‌های فصلی (شب یلدا، عید، تابستان). رشد شبکه‌ای با هزینه تبلیغات کمتر.</p>
+          </div>
+        </div>
+        <table class="table">
+          <thead>
+            <tr><th>اهرم</th><th>منطق ایران</th><th>نتیجه</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>قیمت نزدیک میدان</td><td>معیار ذهنی کاربر = تره‌بار</td><td class="good">اعتماد و تکرار خرید</td></tr>
+            <tr><td>اشتراک ارزان</td><td>حساسیت به هزینه ثابت</td><td class="good">جذب بدون وعده لوکس</td></tr>
+            <tr><td>COD کنترل‌شده</td><td>ترجیح پرداخت درب منزل</td><td class="good">نرخ تبدیل بالاتر</td></tr>
+            <tr><td>تجمیع مسیر</td><td>ترافیک و هزینه پیک</td><td class="good">حفظ مارژین کم</td></tr>
+          </tbody>
+        </table>
+        <div class="footer-meta"><span>میوه‌راه · مدل درآمدی</span><span>۰۷ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 8. COD & Trust -->
+    <section class="slide" data-title="اعتماد">
+      <div class="slide-content">
+        <div class="eyebrow">سیستم اعتماد</div>
+        <h2>پرداخت درب منزل؛ بدون باج‌گیری از عملیات</h2>
+        <div class="grid-2">
+          <div class="card" style="padding:22px;">
+            <h3>پروتکل COD هوشمند</h3>
+            <ul class="list-check">
+              <li>ثبت سفارش با امتیاز اعتماد اولیه (موبایل، آدرس، سابقه)</li>
+              <li>اگر گیرنده سفارش را رد کند / اشتباه ادعا کند → هشدار رسمی در اپ</li>
+              <li>تکرار رفتار پرریسک → ابطال دسترسی COD و اجبار پرداخت آنلاین</li>
+              <li>تأیید وزن و کیفیت در لحظه تحویل (عکس/توزین پیک)</li>
+              <li>مرجوعی منصفانه فقط برای خرابی واقعی بسته‌بندی/محصول</li>
+            </ul>
+          </div>
+          <div>
+            <div class="card dark" style="margin-bottom:14px;">
+              <h3>چرا برای ایران حیاتی است؟</h3>
+              <p>بدون COD رشد کند است؛ بدون کنترل تقلب، COD شرکت را می‌کشد. میوه‌راه هر دو را با هم طراحی می‌کند.</p>
+            </div>
+            <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="card"><div class="num">۱</div><h3>هشدار</h3><p>اولین تخلف = اخطار شفاف</p></div>
+              <div class="card"><div class="num">۲</div><h3>ابطال</h3><p>تکرار = قطع COD</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · اعتماد و COD</span><span>۰۸ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 9. Packaging & Brand -->
+    <section class="slide" data-title="بسته‌بندی">
+      <div class="slide-content">
+        <div class="eyebrow">بسته‌بندی خاص</div>
+        <h2>جعبه فقط ظرف نیست؛ رسانه اعتماد و معرفی است</h2>
+        <div class="grid-3" style="flex:1;">
+          <div class="card">
+            <div class="icon-badge">❄</div>
+            <h3>محافظت فیزیکی</h3>
+            <p>لایه ضربه‌گیر برای میوه‌های حساس، جداسازی اقلام نرم/سفت، کاهش لهیدگی در ترافیک.</p>
+          </div>
+          <div class="card dark">
+            <div class="icon-badge" style="background:rgba(255,255,255,.12);color:#fff;">⚖</div>
+            <h3>شفافیت وزن</h3>
+            <p>لیبل وزن خالص، تاریخ سورت، و کد رهگیری روی هر بسته — پایان بحث «کم‌فروشی».</p>
+          </div>
+          <div class="card accent">
+            <div class="icon-badge">↗</div>
+            <h3>ویروسی بودن</h3>
+            <p>کد ریفرال روی جعبه + طراحی قابل استوری؛ هر تحویل یک بیلبورد خانگی.</p>
+          </div>
+        </div>
+        <div class="tag-row">
+          <span class="pill">قابل بازیافت / کم‌پلاستیک</span>
+          <span class="pill">مقاوم در گرمای تابستان</span>
+          <span class="pill">هویت بصری قابل تشخیص در آسانسور و راهرو</span>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · بسته‌بندی</span><span>۰۹ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 10. GTM -->
+    <section class="slide" data-title="ورود به بازار">
+      <div class="slide-content">
+        <div class="eyebrow">Go-To-Market</div>
+        <h2>شروع از محله‌های پرتراکم؛ رشد با معرفی، نه بیلبورد</h2>
+        <div class="grid-2">
+          <div>
+            <table class="table">
+              <thead><tr><th>فاز GTM</th><th>اقدام</th><th>شاخص</th></tr></thead>
+              <tbody>
+                <tr><td>جوانه</td><td>۲–۳ محله تهران (غرب/شمال‌غرب)</td><td>تراکم سفارش / مسیر</td></tr>
+                <tr><td>ریفرال</td><td>تخفیف معرف + معرفی‌شونده</td><td>K-factor > ۰٫۸</td></tr>
+                <tr><td>تلگرام/اینستا</td><td>قیمت روزانه میدان vs میوه‌راه</td><td>CPA پایین</td></tr>
+                <tr><td>اشتراک</td><td>پلن خانوار هفتگی</td><td>نرخ تمدید ماهانه</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card dark" style="display:flex;flex-direction:column;justify-content:center;">
+            <h3 style="font-size:22px;margin-bottom:12px;">پیام اصلی کمپین</h3>
+            <p style="font-size:18px;line-height:1.8;color:#fff;font-weight:700;">
+              «همون قیمت نزدیک میدان — بدون صف، بدون واسطه، سر ساعت.»
+            </p>
+            <div class="tag-row" style="margin-top:20px;">
+              <span class="pill" style="background:rgba(255,255,255,.12);color:#fff;">ضدگران‌فروشی</span>
+              <span class="pill" style="background:rgba(255,255,255,.12);color:#fff;">ضد اتلاف وقت</span>
+              <span class="pill" style="background:rgba(255,255,255,.12);color:#fff;">ضد میوه لهیده</span>
+            </div>
+          </div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · ورود به بازار</span><span>۱۰ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 11. Roadmap -->
+    <section class="slide" data-title="رودمپ">
+      <div class="slide-content">
+        <div class="eyebrow">رودمپ اجرایی</div>
+        <h2>ازMVP محله‌ای تا شبکه شهری</h2>
+        <div class="timeline">
+          <div class="phase">
+            <div class="dot"></div>
+            <div class="when">فاز ۰ · ۰–۶ هفته</div>
+            <h3>اعتبارسنجی</h3>
+            <ul>
+              <li>۲۰ خانوار + ۵ فروشنده میدان</li>
+              <li>۱۵ SKU پرتکرار</li>
+              <li>تست دستی تلگرام</li>
+              <li>نمونه جعبه برند</li>
+            </ul>
+          </div>
+          <div class="phase">
+            <div class="dot"></div>
+            <div class="when">فاز ۱ · ماه ۱–۳</div>
+            <h3>MVP عملیاتی</h3>
+            <ul>
+              <li>لندینگ سفارش کیلوئی</li>
+              <li>اسلات در ۲ منطقه</li>
+              <li>COD با هشدار/ابطال</li>
+              <li>۱۰۰ اشتراک اولیه</li>
+            </ul>
+          </div>
+          <div class="phase">
+            <div class="dot"></div>
+            <div class="when">فاز ۲ · ماه ۴–۸</div>
+            <h3>تکرار و ثبات</h3>
+            <ul>
+              <li>PWA / اپ سبک</li>
+              <li>ریفرال خودکار</li>
+              <li>هاب سورت کوچک</li>
+              <li>۵ تا ۷ محله</li>
+            </ul>
+          </div>
+          <div class="phase">
+            <div class="dot"></div>
+            <div class="when">فاز ۳ · ماه ۹–۱۸</div>
+            <h3>مقیاس</h3>
+            <ul>
+              <li>چند هاب شهری</li>
+              <li>قرارداد باغ فصلی</li>
+              <li>کرج / اصفهان / مشهد</li>
+              <li>سبد سبزی مکمل</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · رودمپ</span><span>۱۱ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 12. Unit economics -->
+    <section class="slide" data-title="اقتصاد واحد">
+      <div class="slide-content">
+        <div class="eyebrow">اقتصاد واحد (فرض‌های کاری)</div>
+        <h2>مارژین کم؛ زنده با تراکم مسیر</h2>
+        <div class="kpi-row">
+          <div class="kpi"><div class="v">۵–۱۲٪</div><div class="l">مارک‌آپ هدف روی قیمت میدان</div></div>
+          <div class="kpi"><div class="v">۳–۵</div><div class="l">سفارش در هر مسیر پیک برای سربه‌سر</div></div>
+          <div class="kpi"><div class="v">&lt; ۲۰٪</div><div class="l">سهم هزینه لجستیک از سبد</div></div>
+          <div class="kpi"><div class="v">۴+</div><div class="l">خرید ماهانه برای LTV سالم</div></div>
+        </div>
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="card">
+            <h3>فرض سبد نمونه خانوار</h3>
+            <p style="margin-top:8px;">سبد هفتگی ۸–۱۲ کیلو اقلام پایه (سیب، پرتقال، موز، خیار، گوجه، سیب‌زمینی…). سود از تکرار است نه از سبد لوکس.</p>
+            <ul class="list-check">
+              <li>تمرکز روی SKUهای چرخش‌بالا، نه ویترین هزار قلم</li>
+              <li>کاتالوگ محدود = ضایعات کمتر و خرید عمده بهتر</li>
+              <li>اشتراک = پیش‌بینی تقاضا برای خرید میدان</li>
+            </ul>
+          </div>
+          <div class="card accent">
+            <h3>ریسک‌ها و پادزهر</h3>
+            <ul class="list-check">
+              <li><strong>ضایعات:</strong> سورت سختگیر + پیش‌فروش اسلات</li>
+              <li><strong>نوسان قیمت:</strong> به‌روزرسانی روزانه قیمت میدان</li>
+              <li><strong>تقلب COD:</strong> امتیاز اعتماد و ابطال پلکانی</li>
+              <li><strong>ترافیک:</strong> پنجره تحویل کوتاه و تجمیع محله‌ای</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-meta"><span>میوه‌راه · اقتصاد واحد</span><span>۱۲ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 13. Competition -->
+    <section class="slide" data-title="رقابت">
+      <div class="slide-content">
+        <div class="eyebrow">جایگاه رقابتی</div>
+        <h2>نه سوپرمارکت همه‌چیز؛ متخصص میوهٔ منصف</h2>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>بازیکن</th>
+              <th>نقطه قوت</th>
+              <th>نقطه ضعف برای میوه</th>
+              <th>موضع میوه‌راه</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>تره‌بار سنتی</td>
+              <td class="good">قیمت و تازگی</td>
+              <td class="bad">زمان، حمل، تجربه</td>
+              <td>همان منطق قیمت + راحتی خانه</td>
+            </tr>
+            <tr>
+              <td>مغازه محله</td>
+              <td class="good">دسترسی فوری</td>
+              <td class="bad">گران‌تر، تنوع کم</td>
+              <td>جایگزین خرید هفتگی کیلوئی</td>
+            </tr>
+            <tr>
+              <td>سوپرآنلاین عمومی</td>
+              <td class="good">سبد کامل</td>
+              <td class="bad">قیمت بالاتر، UX شلوغ</td>
+              <td>تمرکز عمودی روی میوه</td>
+            </tr>
+            <tr>
+              <td>کانال‌های تلگرامی</td>
+              <td class="good">ارزان و سریع شروع</td>
+              <td class="bad">بی‌ثبات، بدون SLA</td>
+              <td>عملیات حرفه‌ای و قابل اعتماد</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="footer-meta"><span>میوه‌راه · رقابت</span><span>۱۳ / ۱۴</span></div>
+      </div>
+    </section>
+
+    <!-- 14. Ask / Close -->
+    <section class="slide" data-title="گام بعد">
+      <div class="slide-content">
+        <div class="eyebrow">جمع‌بندی و گام بعد</div>
+        <h2>میوه‌راه؛ مسیر کوتاه از میدان تا میز صبحانه</h2>
+        <div class="grid-3">
+          <div class="card"><div class="num">۰۱</div><h3>چرا الان؟</h3><p>فشار قیمت خانوار + عادت خرید آنلاین + خلأ محصول «میدان‌شفاف».</p></div>
+          <div class="card"><div class="num">۰۲</div><h3>چرا ما؟</h3><p>ترکیب قیمت منصفانه، اسلات تحویل، COD امن، بسته خاص، و ریفرال بومی.</p></div>
+          <div class="card"><div class="num">۰۳</div><h3>موفقیت ۹۰ روزه</h3><p>۱۰۰ اشتراک فعال، ۴ محله پایدار، NPS مثبت، ضایعات کنترل‌شده.</p></div>
+        </div>
+        <div class="cta-box">
+          <div>
+            <h3>پیشنهاد شروع فوری</h3>
+            <p>پایلوت ۶ هفته‌ای در ۲ محله تهران · تأمین از میدان · سفارش کیلوئی · COD هوشمند · جعبه برند</p>
+          </div>
+          <div class="cta-actions">
+            <span class="btn btn-primary">شروع اعتبارسنجی</span>
+            <span class="btn btn-ghost">ساخت MVP سفارش</span>
+          </div>
+        </div>
+        <div class="footer-meta" style="margin-top:18px;">
+          <span>میوه‌راه · MivehRah</span>
+          <span>از باغ تا در خانه — بدون واسطهٔ اضافه · ۱۴ / ۱۴</span>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="nav-controls" id="nav">
+    <button class="nav-btn" onclick="prevSlide()" aria-label="قبلی">→</button>
+    <span class="slide-counter"><span id="current">1</span> / <span id="total">14</span></span>
+    <button class="nav-btn" onclick="nextSlide()" aria-label="بعدی">←</button>
+  </div>
+
+  <script>
+    let current = 1;
+    const slides = () => Array.from(document.querySelectorAll('.slide'));
+    const total = () => slides().length;
+    document.getElementById('total').textContent = total();
+
+    function showSlide(n) {
+      const t = total();
+      if (n < 1) n = 1;
+      if (n > t) n = t;
+      current = n;
+      slides().forEach((s, i) => s.classList.toggle('active', i === n - 1));
+      document.getElementById('current').textContent = n;
+      document.getElementById('progressBar').style.width = (n / t * 100) + '%';
+      if (n === 3) ensureChart();
+    }
+
+    function nextSlide() { showSlide(current + 1); }
+    function prevSlide() { showSlide(current - 1); }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); prevSlide(); }
+    });
+
+    let chartReady = false;
+    window.ensureChart = function ensureChart() {
+      if (chartReady || typeof Chart === 'undefined') return;
+      const ctx = document.getElementById('priceChart');
+      if (!ctx) return;
+      chartReady = true;
+      Chart.defaults.font.family = 'Vazirmatn';
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['باغ', 'میدان', 'محله', 'سوپرآنلاین', 'میوه‌راه'],
+          datasets: [{
+            label: 'شاخص قیمت نسبی',
+            data: [100, 135, 175, 195, 145],
+            backgroundColor: [
+              'rgba(45, 106, 79, 0.75)',
+              'rgba(27, 94, 69, 0.85)',
+              'rgba(232, 93, 4, 0.55)',
+              'rgba(232, 93, 4, 0.85)',
+              'rgba(149, 213, 178, 0.95)'
+            ],
+            borderRadius: 10,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` شاخص: ${ctx.parsed.y}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(15,61,46,0.08)' },
+              ticks: { color: '#3D5248' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: '#3D5248', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // Print mode: show all slides
+    window.addEventListener('beforeprint', () => {
+      document.body.classList.remove('screen-mode');
+      slides().forEach(s => s.classList.add('active'));
+    });
+    window.addEventListener('afterprint', () => {
+      document.body.classList.add('screen-mode');
+      showSlide(current);
+    });
+
+    showSlide(1);
+  </script>
+</body>
+</html>
