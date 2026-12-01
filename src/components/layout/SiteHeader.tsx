@@ -48,10 +48,10 @@ export function SiteHeader() {
             className="h-12 w-12 shrink-0 rounded-2xl bg-white object-contain p-1 shadow-[0_8px_20px_rgba(13,93,144,0.14)] transition-transform duration-200 group-hover:-translate-y-0.5"
           />
           <span className="min-w-0 leading-tight">
-            <span className="block text-xl font-extrabold tracking-tight text-ink">{brand.name}</span>
-            <span className="brand-motto mt-0.5 block text-[0.62rem] leading-5 text-teal-deep sm:text-[0.72rem] md:text-[0.78rem]">
+            <span className="brand-motto block text-[0.62rem] leading-5 text-ink-muted sm:text-[0.72rem] md:text-[0.78rem]">
               {brand.motto}
             </span>
+            <span className="mt-0.5 block text-xl font-extrabold tracking-tight text-ink">{brand.name}</span>
           </span>
         </Link>
 
