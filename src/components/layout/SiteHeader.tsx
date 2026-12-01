@@ -45,7 +45,7 @@ export function SiteHeader() {
           <img
             src={brand.logo}
             alt={`${brand.name} — ${brand.motto}`}
-            className="h-12 w-12 shrink-0 rounded-2xl bg-white object-contain p-1 shadow-[0_8px_20px_rgba(13,93,144,0.14)] transition-transform duration-200 group-hover:-translate-y-0.5"
+            className="h-14 w-14 shrink-0 rounded-2xl bg-white object-contain p-0.5 shadow-[0_8px_20px_rgba(13,93,144,0.14)] transition-transform duration-200 group-hover:-translate-y-0.5"
           />
           <span className="min-w-0 leading-tight">
             <span className="brand-motto block text-[0.62rem] leading-5 text-ink-muted sm:text-[0.72rem] md:text-[0.78rem]">
