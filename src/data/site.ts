@@ -10,6 +10,7 @@ import type {
 
 export const brand = {
   name: 'عرفا',
+  englishName: 'ERFA',
   motto: 'موسسه آموزش عالی آزاد عالمان راه فرهنگ و اندیشه',
   tagline: 'مسیر یادگیری را حرفه‌ای‌تر طی کنید',
   description:

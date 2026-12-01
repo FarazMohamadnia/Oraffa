@@ -60,9 +60,10 @@ export function HomePage() {
               />
             </div>
 
-            <p className="brand-motto mb-5 text-xl text-teal-deep sm:text-2xl md:text-3xl">
+            <p className="brand-motto mb-2 text-lg text-ink-muted sm:text-xl md:text-2xl">
               {brand.motto}
             </p>
+            <p className="mb-5 text-2xl font-extrabold text-ink md:text-3xl">{brand.name}</p>
 
             <h1 className="display-title text-balance text-3xl sm:text-4xl md:text-5xl">
               {brand.tagline}
