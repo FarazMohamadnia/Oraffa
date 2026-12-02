@@ -22,7 +22,13 @@ ARTIFACTS = Path("/opt/cursor/artifacts")
 
 INSTITUTE = "موسسه آموزش عالی آزاد عالمان راه فرهنگ و اندیشه"
 ARFA = "عرفا"
-WING_CUT = 651  # wings end ~650; original عرفا starts ~655
+WING_CUT = 651
+
+BEAD_R = 20.0
+PATH_R = 460.0
+MARGIN = 28
+TOP_FONT = 54
+ARFA_FONT = 92
 
 
 def fit_circle(arr: np.ndarray) -> tuple[float, float]:
@@ -119,7 +125,6 @@ def render_hb(text: str, font_size: int, color: tuple[int, int, int]) -> tuple[I
 
 
 def make_pearl(radius: float) -> Image.Image:
-    """Soft 3D teal pearl with specular highlight and rim."""
     size = int(math.ceil(radius * 2)) + 6
     cx0 = cy0 = size / 2.0
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
@@ -158,12 +163,12 @@ def make_pearl(radius: float) -> Image.Image:
 
 
 def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r: float) -> None:
-    n_beads = int(round(2 * math.pi * path_r / (bead_r * 2.04)))
+    n_beads = int(round(2 * math.pi * path_r / (bead_r * 2.03)))
     pearl = make_pearl(bead_r)
     shadow = Image.new("RGBA", pearl.size, (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
     sd.ellipse([3, 4, pearl.size[0] - 2, pearl.size[1] - 1], fill=(0, 45, 55, 60))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(2.0))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(2.4))
 
     layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     for i in range(n_beads):
@@ -177,18 +182,17 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
     canvas.alpha_composite(layer)
 
 
-def draw_top_motto(canvas: Image.Image, cx: float, cy: float, text_r: float) -> None:
+def draw_top_motto(canvas: Image.Image, cx: float, cy: float, text_r: float, font_size: int) -> None:
     words = INSTITUTE.split(" ")
     teal = (0, 140, 150)
-    font_size = 28
     while True:
         word_imgs = []
         for wd in words:
             im, adv = render_hb(wd, font_size, teal)
             word_imgs.append((im, max(adv, im.size[0] * 0.85)))
-        gap = max(7, font_size // 4)
+        gap = max(5, font_size // 6)
         total = sum(a for _, a in word_imgs) + gap * (len(word_imgs) - 1)
-        if total <= text_r * math.radians(146) or font_size <= 16:
+        if total <= text_r * math.radians(158) or font_size <= 20:
             break
         font_size -= 1
 
@@ -215,23 +219,27 @@ def main() -> None:
         raise SystemExit(f"missing font: {FONT}")
 
     arr0 = np.array(Image.open(SRC).convert("RGBA"))
-    h, w = arr0.shape[:2]
-    cx, cy = fit_circle(arr0)
-    cleaned = clean_emblem(arr0, cx, cy)
+    cx0, cy0 = fit_circle(arr0)
+    cleaned = clean_emblem(arr0, cx0, cy0)
 
-    canvas = Image.new("RGBA", (w, h), (255, 255, 255, 255))
-    canvas = Image.alpha_composite(canvas, Image.fromarray(cleaned))
+    canvas_size = int(math.ceil(2 * (PATH_R + BEAD_R + MARGIN)))
+    cx = cy = canvas_size / 2
+    ox = int(round(cx - cx0))
+    oy = int(round(cy - cy0))
 
-    bead_r, path_r = 15.0, 422.0
-    draw_beads(canvas, cx, cy, path_r, bead_r)
-    draw_top_motto(canvas, cx, cy, path_r - bead_r - 24)
+    canvas = Image.new("RGBA", (canvas_size, canvas_size), (255, 255, 255, 255))
+    canvas.alpha_composite(Image.fromarray(cleaned), (ox, oy))
 
-    arfa_im, _ = render_hb(ARFA, 56, (0, 55, 115))
+    draw_beads(canvas, cx, cy, PATH_R, BEAD_R)
+    draw_top_motto(canvas, cx, cy, PATH_R - BEAD_R - 18, TOP_FONT)
+
+    arfa_im, _ = render_hb(ARFA, ARFA_FONT, (0, 55, 115))
     ax = int(cx - arfa_im.size[0] / 2)
-    ay = max(int(cy + path_r - bead_r * 2 - arfa_im.size[1] - 12), WING_CUT + 28)
+    inner_bead = cy + PATH_R - BEAD_R
+    ay = max(int(inner_bead - arfa_im.size[1] - 18), WING_CUT + oy + 14)
     canvas.alpha_composite(arfa_im, (ax, ay))
 
-    final = Image.new("RGB", (w, h), (255, 255, 255))
+    final = Image.new("RGB", (canvas_size, canvas_size), (255, 255, 255))
     final.paste(canvas, mask=canvas.split()[-1])
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -243,7 +251,7 @@ def main() -> None:
     ):
         final.save(path)
     final.save(ARTIFACTS / "oraffa-logo-tehran-style.jpg", quality=95)
-    print(f"wrote {OUT_DIR / 'oraffa-logo-tehran-style.png'} cx={cx:.1f} cy={cy:.1f}")
+    print(f"wrote {OUT_DIR / 'oraffa-logo-tehran-style.png'} size={canvas_size}")
 
 
 if __name__ == "__main__":
