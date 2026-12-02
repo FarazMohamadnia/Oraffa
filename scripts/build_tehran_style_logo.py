@@ -2,8 +2,7 @@
 """Build Erfa logo with University-of-Tehran–style white pearl ring.
 
 Typography:
-  - Top motto: Noto Naskh Arabic Bold (formal academic logo style)
-  - عرفا: Estedad Black (modern professional brand mark)
+  - Top motto + عرفا: IranNastaliq (classical Persian calligraphy)
 """
 
 from __future__ import annotations
@@ -22,11 +21,9 @@ SRC = Path(
     "6e9e7252-d464-4e26-8e88-58130ea3bec8.png"
 )
 FONTS = ROOT / "assets" / "fonts"
-# Dual professional logo pairing:
-# - Noto Naskh Arabic Bold: formal academic seal style for the curved motto
-# - Estedad Black: modern geometric wordmark for عرفا
-FONT_MOTTO = FONTS / "NotoNaskhArabic-Bold.ttf"
-FONT_BRAND = FONTS / "Estedad-Black.ttf"
+# Classical Persian Nastaliq for both logo texts.
+FONT_MOTTO = FONTS / "IranNastaliq.ttf"
+FONT_BRAND = FONTS / "IranNastaliq.ttf"
 OUT_DIR = ROOT / "assets"
 ARTIFACTS = Path("/opt/cursor/artifacts")
 
@@ -38,10 +35,11 @@ CYAN = (0, 181, 226)  # Tehran cyan #00B5E2
 BEAD_R = 19.0
 PATH_R = 462.0
 MARGIN = 38
-TOP_FONT = 40
-ARFA_FONT = 100
-TEXT_CLEARANCE = 32
-TEXT_INWARD = 0.20
+# Nastaliq has tall ascenders/descenders — keep sizes moderate and clearance larger.
+TOP_FONT = 36
+ARFA_FONT = 92
+TEXT_CLEARANCE = 40
+TEXT_INWARD = 0.28
 BEAD_SPACING = 0.80
 
 
@@ -187,20 +185,21 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
 
 def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float, font_size: int) -> None:
     words = INSTITUTE.split(" ")
-    teal = (0, 125, 140)
-    text_r = bead_inner - TEXT_CLEARANCE - font_size * 0.90
+    teal = (0, 110, 130)
+    # Extra inset: Nastaliq glyph boxes are much taller than the optical size.
+    text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.35
 
     while True:
         word_imgs = []
         for wd in words:
             im, adv = render_hb(wd, font_size, teal, FONT_MOTTO)
-            word_imgs.append((im, max(adv, im.size[0] * 0.85)))
-        gap = max(5, font_size // 5)
+            word_imgs.append((im, max(adv, im.size[0] * 0.80)))
+        gap = max(8, font_size // 3)
         total = sum(a for _, a in word_imgs) + gap * (len(word_imgs) - 1)
-        if total <= text_r * math.radians(148) or font_size <= 22:
+        if total <= text_r * math.radians(150) or font_size <= 20:
             break
         font_size -= 1
-        text_r = bead_inner - TEXT_CLEARANCE - font_size * 0.90
+        text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.35
 
     half = total / (2 * text_r)
     overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
@@ -241,9 +240,13 @@ def main() -> None:
     bead_inner = PATH_R - BEAD_R
     draw_top_motto(canvas, cx, cy, bead_inner, TOP_FONT)
 
-    arfa_im, _ = render_hb(ARFA, ARFA_FONT, (0, 45, 105), FONT_BRAND)
+    arfa_im, _ = render_hb(ARFA, ARFA_FONT, (0, 40, 95), FONT_BRAND)
     ax = int(cx - arfa_im.size[0] / 2)
-    ay = max(int(cy + bead_inner - TEXT_CLEARANCE - arfa_im.size[1]), WING_CUT + oy + 14)
+    # Nastaliq has deep descenders — leave extra room above the bead ring.
+    ay = max(
+        int(cy + bead_inner - TEXT_CLEARANCE - arfa_im.size[1] - 8),
+        WING_CUT + oy + 8,
+    )
     canvas.alpha_composite(arfa_im, (ax, ay))
 
     canvas.alpha_composite(cyan_annulus(canvas_size, cx, cy, PATH_R, BEAD_R))
