@@ -32,16 +32,16 @@ ARFA = "عرفا"
 WING_CUT = 651
 
 CYAN = (0, 181, 226)  # Tehran cyan #00B5E2
-BEAD_R = 19.0
-PATH_R = 510.0
-MARGIN = 40
-TOP_FONT = 110
+BEAD_R = 29.0
+PATH_R = 508.0
+MARGIN = 48
+TOP_FONT = 106
 ARFA_FONT = 168
-# Keep motto inside the pearl ring while filling ~half the circle.
-TEXT_CLEARANCE = 28
-TEXT_INWARD = 0.14
-ARC_SPAN_DEG = 180
-BEAD_SPACING = 0.80
+# Keep motto inside the pearl ring; stretch a bit past half toward the sides.
+TEXT_CLEARANCE = 34
+TEXT_INWARD = 0.18
+ARC_SPAN_DEG = 210
+BEAD_SPACING = 0.76
 RENDER_SS = 3  # render Nastaliq oversized then downscale
 
 
@@ -204,8 +204,8 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
         width = float(strip.size[0])
         height = float(strip.size[1])
         text_r = radius_for(font_size)
-        # Grow as large as the ring allows; map onto a fixed half-circle arc.
-        fits_ring = (text_r + height * 0.52) <= (bead_inner - 8)
+        # Grow as large as the ring allows; map onto a fixed top arc.
+        fits_ring = (text_r + height * 0.50) <= (bead_inner - 10)
         if fits_ring or font_size <= 22:
             break
         font_size -= 1
@@ -221,19 +221,19 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     out_ss = 2
     oh, ow = canvas.size[1] * out_ss, canvas.size[0] * out_ss
     out = np.zeros((oh, ow, 4), dtype=np.float32)
-    band = font_size * 1.85 * out_ss
+    band = font_size * 1.80 * out_ss
     yy, xx = np.mgrid[0:oh, 0:ow].astype(np.float32)
     dx = xx - cx * out_ss
     dy = yy - cy * out_ss
     rr = np.sqrt(dx * dx + dy * dy)
     ang = np.arctan2(dy, dx)
-    # Map the full trimmed strip across exactly half the circle (9→3 o'clock).
+    # Map the full shaped strip across the arc (order/joins unchanged).
     x_src = (ang - (-math.pi / 2 - half)) / span * (sw - 1)
     # larger radius (toward pearls) = above baseline in the strip
     y_src = base_row - (rr / out_ss - base_r)
 
-    # Hard stop before the pearl path so enlarged Nastaliq never spills out.
-    max_r = (bead_inner - 6) * out_ss
+    # Hard stop before the pearl path so text never overlaps the ring.
+    max_r = (bead_inner - 8) * out_ss
     mask = (
         (ang >= (-math.pi / 2 - half - 0.01))
         & (ang <= (-math.pi / 2 + half + 0.01))
