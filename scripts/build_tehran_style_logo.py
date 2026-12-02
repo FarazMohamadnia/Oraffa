@@ -2,8 +2,8 @@
 """Build Erfa logo with University-of-Tehran–style white pearl ring.
 
 Typography:
-  - Institute motto only: IranNastaliq via Pillow/libraqm (correct word shaping)
-  - عرفا: Estedad Black (clear brand mark — not Nastaliq)
+  - Institute motto: IranNastaliq via Pillow/libraqm
+  - عرفا: IranNastaliq Fixed (previous Nastaliq wordmark)
 """
 
 from __future__ import annotations
@@ -20,11 +20,10 @@ SRC = Path(
     "6e9e7252-d464-4e26-8e88-58130ea3bec8.png"
 )
 FONTS = ROOT / "assets" / "fonts"
-# Nastaliq ONLY for the institute motto — classical Persian IranNastaliq,
-# shaped with libraqm so joins/ligatures are correct.
+# Motto: classical Persian IranNastaliq, shaped with libraqm.
 FONT_MOTTO = FONTS / "IranNastaliq.ttf"
-# Brand wordmark: geometric Persian, not Nastaliq.
-FONT_BRAND = FONTS / "Estedad-Black.ttf"
+# Brand عرفا: previous Nastaliq wordmark.
+FONT_BRAND = FONTS / "IranNastaliq-Fixed.ttf"
 OUT_DIR = ROOT / "assets"
 ARTIFACTS = Path("/opt/cursor/artifacts")
 
@@ -37,7 +36,7 @@ BEAD_R = 19.0
 PATH_R = 510.0
 MARGIN = 40
 TOP_FONT = 64
-ARFA_FONT = 120
+ARFA_FONT = 168
 TEXT_CLEARANCE = 28
 TEXT_INWARD = 0.18
 ARC_SPAN_DEG = 165
