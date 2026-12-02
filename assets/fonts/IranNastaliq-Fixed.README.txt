@@ -1,0 +1,5 @@
+IranNastaliq-Fixed.ttf
+======================
+Base: IranNastaliq 2.001 (classical Persian Nastaliq).
+Patch: colliding-dot fix via https://github.com/r3dparr0t/iran-nastaliq-fixer
+(no outline data from the fixer — only GSUB/GPOS clones of dots from the base font).

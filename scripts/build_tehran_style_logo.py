@@ -2,8 +2,7 @@
 """Build Erfa logo with University-of-Tehran–style white pearl ring.
 
 Typography:
-  - Top motto: Noto Nastaliq Urdu Bold (fluid لی — avoids thin rigid لام)
-  - Brand عرفا: IranNastaliq
+  - Motto + عرفا: IranNastaliq Fixed (classical Persian Nastaliq)
 """
 
 from __future__ import annotations
@@ -22,10 +21,10 @@ SRC = Path(
     "6e9e7252-d464-4e26-8e88-58130ea3bec8.png"
 )
 FONTS = ROOT / "assets" / "fonts"
-# Top motto: Noto Nastaliq Urdu Bold — لی ligature is fluid (IranNastaliq's
-# لام stem looked thin/rigid). Brand: IranNastaliq for عرفا.
-FONT_MOTTO = FONTS / "NotoNastaliqUrdu-Bold.ttf"
-FONT_BRAND = FONTS / "IranNastaliq.ttf"
+# Classical Persian Nastaliq (dot-collision patch of IranNastaliq 2.001).
+# Not Noto/Urdu — that family looks wrong for Persian logo text.
+FONT_MOTTO = FONTS / "IranNastaliq-Fixed.ttf"
+FONT_BRAND = FONTS / "IranNastaliq-Fixed.ttf"
 OUT_DIR = ROOT / "assets"
 ARTIFACTS = Path("/opt/cursor/artifacts")
 
@@ -38,11 +37,12 @@ BEAD_R = 19.0
 # Larger pearl path → longer text arc so motto/brand can grow.
 PATH_R = 510.0
 MARGIN = 40
-TOP_FONT = 60
-ARFA_FONT = 158
-TEXT_CLEARANCE = 26
-TEXT_INWARD = 0.18
-ARC_SPAN_DEG = 170
+# IranNastaliq is compact — can run larger than Noto on the same arc.
+TOP_FONT = 68
+ARFA_FONT = 168
+TEXT_CLEARANCE = 28
+TEXT_INWARD = 0.20
+ARC_SPAN_DEG = 165
 BEAD_SPACING = 0.80
 RENDER_SS = 3  # supersample FreeType bitmaps for cleaner stems
 
@@ -200,26 +200,23 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
 
 
 def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float, font_size: int) -> None:
+    """Curved motto with IranNastaliq — each word shaped fully, then seated on the arc."""
     words = INSTITUTE.split(" ")
     teal = (0, 110, 130)
-    # Extra inset: Nastaliq glyph boxes are taller than the optical size.
-    # Nastaliq glyph boxes are taller than the optical size — inset from pearls.
-    text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.20
+    text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.15
     span = math.radians(ARC_SPAN_DEG)
 
     while True:
         word_imgs = []
         for wd in words:
-            # HarfBuzz advance only — glyph boxes overhang and must not
-            # inflate spacing or the fit loop shrinks the size.
-            im, adv = render_hb(wd, font_size, teal, FONT_MOTTO, language="urd")
+            im, adv = render_hb(wd, font_size, teal, FONT_MOTTO, language="fa")
             word_imgs.append((im, max(adv, 1.0)))
-        gap = max(6, font_size // 4)
+        gap = max(8, font_size // 4)
         total = sum(a for _, a in word_imgs) + gap * (len(word_imgs) - 1)
         if total <= text_r * span or font_size <= 22:
             break
         font_size -= 1
-        text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.20
+        text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.15
 
     half = total / (2 * text_r)
     overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
