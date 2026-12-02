@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <path id="r1" d="M512,512 m-470,0 a470,470 0 1,1 940,0 a470,470 0 1,1 -940,0"/>
+    <path id="r2" d="M512,512 m-360,0 a360,360 0 1,1 720,0 a360,360 0 1,1 -720,0"/>
+    <path id="r3" d="M512,512 m-270,0 a270,270 0 1,1 540,0 a270,270 0 1,1 -540,0"/>
+  </defs>
+  <rect width="1024" height="1024" fill="#fff"/>
+  <circle cx="512" cy="512" r="500" fill="none" stroke="#003878" stroke-width="8"/>
+  <circle cx="512" cy="512" r="400" fill="none" stroke="#009498" stroke-width="3"/>
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#003878" stroke-width="4"/>
+  <text fill="#003878" font-family="Noto Naskh Arabic" font-size="24" font-weight="700">
+    <textPath href="#r1" direction="rtl">موسسه آموزش عالی آزاد عالمان راه فرهنگ و اندیشه · موسسه آموزش عالی آزاد عالمان راه فرهنگ و اندیشه</textPath>
+  </text>
+  <text fill="#007880" font-family="Noto Sans Arabic" font-size="20" font-weight="700">
+    <textPath href="#r2" direction="rtl">عالمان راه فرهنگ و اندیشه · موسسه آموزش عالی آزاد</textPath>
+  </text>
+  <text fill="#003878" font-family="Noto Kufi Arabic" font-size="16" font-weight="700">
+    <textPath href="#r3" direction="rtl">عرفا · فرهنگ · اندیشه · آموزش عالی · عرفا</textPath>
+  </text>
+  <text x="512" y="620" text-anchor="middle" direction="rtl" font-family="Noto Naskh Arabic"
+        font-size="70" font-weight="700" fill="#003878">عرفا</text>
+</svg>

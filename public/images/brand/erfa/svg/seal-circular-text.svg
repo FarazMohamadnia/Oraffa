@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs><path id="topArc" d="M 170,580 A 340,340 0 1,1 854,580" fill="none"/></defs>
+  <rect width="1024" height="1024" fill="#fff"/>
+  <circle cx="512" cy="512" r="490" fill="none" stroke="#003878" stroke-width="14"/>
+  <circle cx="512" cy="512" r="400" fill="none" stroke="#009498" stroke-width="8"/>
+  <text fill="#009498" font-family="Noto Naskh Arabic" font-size="34" font-weight="700">
+    <textPath href="#topArc" startOffset="50%" text-anchor="middle" direction="rtl">موسسه آموزش عالی آزاد عالمان راه فرهنگ و اندیشه</textPath>
+  </text>
+  <text x="512" y="700" text-anchor="middle" direction="rtl" font-family="Noto Naskh Arabic"
+        font-size="92" font-weight="700" fill="#003878">عرفا</text>
+</svg>
