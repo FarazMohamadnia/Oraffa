@@ -227,6 +227,33 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     ink_cols = np.where(col_mass > 40)[0]
     x0_ink = int(ink_cols[0]) if len(ink_cols) else 0
     x1_ink = int(ink_cols[-1]) if len(ink_cols) else sw - 1
+    strip_w = max(float(x1_ink - x0_ink), 1.0)
+
+    # Measure standalone اندیشه, blank it from the strip, then paste a clean
+    # rotated glyph after warp (polar remap shreds this tall terminal).
+    end_word, _ = render_raqm("اندیشه", font_size, teal, FONT_MOTTO, language="fa", ss=4)
+    ea = np.array(end_word.split()[-1])
+    eys, exs = np.where(ea > 8)
+    if len(exs):
+        ep = max(6, font_size // 10)
+        end_word = end_word.crop(
+            (
+                max(0, int(exs.min()) - ep),
+                max(0, int(eys.min()) - ep),
+                min(end_word.size[0], int(exs.max()) + ep + 1),
+                min(end_word.size[1], int(eys.max()) + ep + 1),
+            )
+        )
+    end_w_frac = max(0.09, min(0.20, end_word.size[0] / strip_w))
+    blank_to = min(sw, x0_ink + end_word.size[0] + max(6, font_size // 12))
+    arr[:, :blank_to, 3] = 0  # remove warped اندیشه source
+
+    # Match tangential scale of the polar warp.
+    tan_scale = (base_r * span) / strip_w
+    if abs(tan_scale - 1.0) > 0.02:
+        nw = max(1, int(round(end_word.size[0] * tan_scale)))
+        nh = max(1, int(round(end_word.size[1] * tan_scale)))
+        end_word = end_word.resize((nw, nh), Image.Resampling.LANCZOS)
 
     out_ss = 2
     oh, ow = canvas.size[1] * out_ss, canvas.size[0] * out_ss
@@ -237,14 +264,16 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     dy = yy - cy * out_ss
     rr = np.sqrt(dx * dx + dy * dy)
     ang = np.arctan2(dy, dx)
-    # Map ink columns across the fixed arc so empty pad does not eat اندیشه.
-    x_src = x0_ink + (ang - (-math.pi / 2 - half)) / span * (x1_ink - x0_ink)
+    # Signed offset from top; wrap-safe so the left end (اندیشه) is not clipped
+    # when the arc is >= 180° (atan2 jumps across ±π).
+    mid = -math.pi / 2
+    d_ang = (ang - mid + math.pi) % (2 * math.pi) - math.pi
+    x_src = x0_ink + (d_ang - (-half)) / span * (x1_ink - x0_ink)
     y_src = base_row - (rr / out_ss - base_r)
 
     max_r = (bead_inner - TEXT_CLEARANCE + 4) * out_ss
     mask = (
-        (ang >= (-math.pi / 2 - half - 0.01))
-        & (ang <= (-math.pi / 2 + half + 0.01))
+        (np.abs(d_ang) <= half + 0.01)
         & (rr >= (base_r * out_ss - band))
         & (rr <= min(base_r * out_ss + band, max_r))
         & (x_src >= x0_ink)
@@ -275,6 +304,50 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     layer = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
     if out_ss > 1:
         layer = layer.resize(canvas.size, Image.Resampling.LANCZOS)
+
+    mid_d = -half + 0.50 * end_w_frac * span
+    mid_ang = mid + mid_d
+    # Glyph "up" (-y) must point radially outward (angle mid_ang).
+    # PIL rotate is CCW; up moves from -90° to mid_ang when angle = mid_ang_deg + 90.
+    rot_deg = math.degrees(mid_ang) + 90.0
+    hi = end_word.resize(
+        (end_word.size[0] * 4, end_word.size[1] * 4),
+        Image.Resampling.LANCZOS,
+    )
+    rotated = hi.rotate(rot_deg, expand=True, resample=Image.Resampling.BICUBIC)
+    rotated = rotated.resize(
+        (max(1, rotated.size[0] // 4), max(1, rotated.size[1] // 4)),
+        Image.Resampling.LANCZOS,
+    )
+    ra = np.array(rotated)
+    # Re-solidify teal after rotation softens thin strokes.
+    ink = ra[:, :, 3] > 28
+    ra[ink, 0] = teal[0]
+    ra[ink, 1] = teal[1]
+    ra[ink, 2] = teal[2]
+    ra[ink, 3] = np.maximum(ra[ink, 3], 220)
+    rotated = Image.fromarray(ra, "RGBA")
+
+    # Place by alpha centroid so expand=True rotation stays centered on the arc.
+    ra_a = ra[:, :, 3].astype(np.float64)
+    if ra_a.sum() > 0:
+        ys_c, xs_c = np.mgrid[0 : ra.shape[0], 0 : ra.shape[1]]
+        cx_g = float((xs_c * ra_a).sum() / ra_a.sum())
+        cy_g = float((ys_c * ra_a).sum() / ra_a.sum())
+    else:
+        cx_g = rotated.size[0] / 2
+        cy_g = rotated.size[1] / 2
+    px = cx + base_r * math.cos(mid_ang)
+    py = cy + base_r * math.sin(mid_ang)
+    layer.alpha_composite(
+        rotated,
+        (int(round(px - cx_g)), int(round(py - cy_g))),
+    )
+    print(
+        f"andishah overlay frac={end_w_frac:.3f} mid_deg={math.degrees(mid_ang):.1f} "
+        f"rot={rot_deg:.1f} tan_scale={tan_scale:.3f} size={end_word.size}"
+    )
+
     canvas.alpha_composite(layer)
     print(
         f"top motto final size={font_size} arc={ARC_SPAN_DEG}deg "
