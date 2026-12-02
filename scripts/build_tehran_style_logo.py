@@ -178,14 +178,14 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
 def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float, font_size: int) -> None:
     """Curved institute motto as ONE IranNastaliq+raqm run, polar-warped onto the arc.
 
-    Keeps previous large size; only fixes اندیشه clipping and seats text a bit higher.
+    Same scale/arc as before. Left end (اندیشه) stays in the warped strip — no
+    separate overlay — so letter order and orientation match the rest of the motto.
     """
     teal = (0, 110, 130)
     span = math.radians(ARC_SPAN_DEG)
     half = span / 2
 
     def radius_for(size: int) -> float:
-        # Slightly higher than before (closer to pearls), same overall scale.
         return bead_inner - TEXT_CLEARANCE - size * 0.88
 
     text_r = radius_for(font_size)
@@ -194,8 +194,8 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
         alpha_full = np.array(strip.split()[-1])
         ys, xs = np.where(alpha_full > 4)
         if len(xs):
-            pad_y = max(12, font_size // 8)
-            pad_l = max(20, font_size // 4)  # keep final ه of اندیشه
+            pad_y = max(16, font_size // 6)
+            pad_l = max(28, font_size // 3)  # keep final ه of اندیشه
             pad_r = max(10, font_size // 8)
             left = max(0, int(xs.min()) - pad_l)
             right = min(strip.size[0], int(xs.max()) + pad_r + 1)
@@ -215,7 +215,6 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     sh, sw = arr.shape[0], arr.shape[1]
     alpha = arr[:, :, 3]
     row_mass = alpha.sum(axis=1)
-    # Center-of-mass baseline — argmax on the top pad was clipping اندیشه.
     if row_mass.max() > 0:
         ys = np.arange(sh, dtype=np.float64)
         base_row = int(round(float(np.average(ys, weights=row_mass + 1e-6))))
@@ -227,57 +226,54 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     ink_cols = np.where(col_mass > 40)[0]
     x0_ink = int(ink_cols[0]) if len(ink_cols) else 0
     x1_ink = int(ink_cols[-1]) if len(ink_cols) else sw - 1
-    strip_w = max(float(x1_ink - x0_ink), 1.0)
 
-    # Measure standalone اندیشه, blank it from the strip, then paste a clean
-    # rotated glyph after warp (polar remap shreds this tall terminal).
-    end_word, _ = render_raqm("اندیشه", font_size, teal, FONT_MOTTO, language="fa", ss=4)
-    ea = np.array(end_word.split()[-1])
-    eys, exs = np.where(ea > 8)
-    if len(exs):
-        ep = max(6, font_size // 10)
-        end_word = end_word.crop(
-            (
-                max(0, int(exs.min()) - ep),
-                max(0, int(eys.min()) - ep),
-                min(end_word.size[0], int(exs.max()) + ep + 1),
-                min(end_word.size[1], int(eys.max()) + ep + 1),
-            )
+    # Lightly thicken only the leftmost ~14% (اندیشه) so polar remap keeps joins.
+    end_cut = x0_ink + max(1, int(0.14 * (x1_ink - x0_ink)))
+    left_a = alpha[:, :end_cut]
+    if left_a.size:
+        # 3x3 max-dilate on alpha; recolor teal where new ink appears.
+        pad = np.pad(left_a, 1, mode="edge")
+        dil = np.maximum.reduce(
+            [
+                pad[0:-2, 0:-2],
+                pad[0:-2, 1:-1],
+                pad[0:-2, 2:],
+                pad[1:-1, 0:-2],
+                pad[1:-1, 1:-1],
+                pad[1:-1, 2:],
+                pad[2:, 0:-2],
+                pad[2:, 1:-1],
+                pad[2:, 2:],
+            ]
         )
-    end_w_frac = max(0.09, min(0.20, end_word.size[0] / strip_w))
-    blank_to = min(sw, x0_ink + end_word.size[0] + max(6, font_size // 12))
-    arr[:, :blank_to, 3] = 0  # remove warped اندیشه source
+        gain = np.clip(dil - left_a, 0, 255)
+        arr[:, :end_cut, 0] = np.where(dil > 20, teal[0], arr[:, :end_cut, 0])
+        arr[:, :end_cut, 1] = np.where(dil > 20, teal[1], arr[:, :end_cut, 1])
+        arr[:, :end_cut, 2] = np.where(dil > 20, teal[2], arr[:, :end_cut, 2])
+        arr[:, :end_cut, 3] = np.maximum(left_a, dil * 0.92)
 
-    # Match tangential scale of the polar warp.
-    tan_scale = (base_r * span) / strip_w
-    if abs(tan_scale - 1.0) > 0.02:
-        nw = max(1, int(round(end_word.size[0] * tan_scale)))
-        nh = max(1, int(round(end_word.size[1] * tan_scale)))
-        end_word = end_word.resize((nw, nh), Image.Resampling.LANCZOS)
-
-    out_ss = 2
+    out_ss = 3
     oh, ow = canvas.size[1] * out_ss, canvas.size[0] * out_ss
     out = np.zeros((oh, ow, 4), dtype=np.float32)
-    band = font_size * 1.85 * out_ss
+    band = font_size * 2.05 * out_ss
     yy, xx = np.mgrid[0:oh, 0:ow].astype(np.float32)
     dx = xx - cx * out_ss
     dy = yy - cy * out_ss
     rr = np.sqrt(dx * dx + dy * dy)
     ang = np.arctan2(dy, dx)
-    # Signed offset from top; wrap-safe so the left end (اندیشه) is not clipped
-    # when the arc is >= 180° (atan2 jumps across ±π).
+    # Wrap-safe offset from top so left end (اندیشه) is not clipped at ±π.
     mid = -math.pi / 2
     d_ang = (ang - mid + math.pi) % (2 * math.pi) - math.pi
     x_src = x0_ink + (d_ang - (-half)) / span * (x1_ink - x0_ink)
     y_src = base_row - (rr / out_ss - base_r)
 
-    max_r = (bead_inner - TEXT_CLEARANCE + 4) * out_ss
+    max_r = (bead_inner - TEXT_CLEARANCE + 8) * out_ss
     mask = (
-        (np.abs(d_ang) <= half + 0.01)
+        (np.abs(d_ang) <= half + 0.012)
         & (rr >= (base_r * out_ss - band))
         & (rr <= min(base_r * out_ss + band, max_r))
-        & (x_src >= x0_ink)
-        & (x_src <= x1_ink)
+        & (x_src >= x0_ink - 0.5)
+        & (x_src <= x1_ink + 0.5)
         & (y_src >= 0)
         & (y_src < sh - 1)
     )
@@ -304,49 +300,6 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     layer = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
     if out_ss > 1:
         layer = layer.resize(canvas.size, Image.Resampling.LANCZOS)
-
-    mid_d = -half + 0.50 * end_w_frac * span
-    mid_ang = mid + mid_d
-    # Glyph "up" (-y) must point radially outward (angle mid_ang).
-    # PIL rotate is CCW; up moves from -90° to mid_ang when angle = mid_ang_deg + 90.
-    rot_deg = math.degrees(mid_ang) + 90.0
-    hi = end_word.resize(
-        (end_word.size[0] * 4, end_word.size[1] * 4),
-        Image.Resampling.LANCZOS,
-    )
-    rotated = hi.rotate(rot_deg, expand=True, resample=Image.Resampling.BICUBIC)
-    rotated = rotated.resize(
-        (max(1, rotated.size[0] // 4), max(1, rotated.size[1] // 4)),
-        Image.Resampling.LANCZOS,
-    )
-    ra = np.array(rotated)
-    # Re-solidify teal after rotation softens thin strokes.
-    ink = ra[:, :, 3] > 28
-    ra[ink, 0] = teal[0]
-    ra[ink, 1] = teal[1]
-    ra[ink, 2] = teal[2]
-    ra[ink, 3] = np.maximum(ra[ink, 3], 220)
-    rotated = Image.fromarray(ra, "RGBA")
-
-    # Place by alpha centroid so expand=True rotation stays centered on the arc.
-    ra_a = ra[:, :, 3].astype(np.float64)
-    if ra_a.sum() > 0:
-        ys_c, xs_c = np.mgrid[0 : ra.shape[0], 0 : ra.shape[1]]
-        cx_g = float((xs_c * ra_a).sum() / ra_a.sum())
-        cy_g = float((ys_c * ra_a).sum() / ra_a.sum())
-    else:
-        cx_g = rotated.size[0] / 2
-        cy_g = rotated.size[1] / 2
-    px = cx + base_r * math.cos(mid_ang)
-    py = cy + base_r * math.sin(mid_ang)
-    layer.alpha_composite(
-        rotated,
-        (int(round(px - cx_g)), int(round(py - cy_g))),
-    )
-    print(
-        f"andishah overlay frac={end_w_frac:.3f} mid_deg={math.degrees(mid_ang):.1f} "
-        f"rot={rot_deg:.1f} tan_scale={tan_scale:.3f} size={end_word.size}"
-    )
 
     canvas.alpha_composite(layer)
     print(
@@ -382,12 +335,29 @@ def main() -> None:
     draw_top_motto(canvas, cx, cy, bead_inner, TOP_FONT)
 
     arfa_im, _ = render_raqm(ARFA, ARFA_FONT, (0, 40, 95), FONT_BRAND, language="fa", ss=2)
+    # Crop large raqm padding so placement uses real ink bounds (keeps font size).
+    aa = np.array(arfa_im.split()[-1])
+    ays, axs = np.where(aa > 20)
+    if len(axs):
+        pad = 14
+        arfa_im = arfa_im.crop(
+            (
+                max(0, int(axs.min()) - pad),
+                max(0, int(ays.min()) - pad),
+                min(arfa_im.size[0], int(axs.max()) + pad + 1),
+                min(arfa_im.size[1], int(ays.max()) + pad + 1),
+            )
+        )
     ax = int(cx - arfa_im.size[0] / 2)
-    ay = max(
-        int(cy + bead_inner - TEXT_CLEARANCE - arfa_im.size[1] - 8),
-        WING_CUT + oy + 8,
-    )
+    # Nest just into the wing V so عرفا sits close under the emblem, clear of pearls.
+    wing_bottom = WING_CUT + oy
+    ay = wing_bottom - 28
+    arfa_bottom = ay + arfa_im.size[1]
+    bead_limit = int(cy + bead_inner - 22)
+    if arfa_bottom > bead_limit:
+        ay = bead_limit - arfa_im.size[1]
     canvas.alpha_composite(arfa_im, (ax, ay))
+    print(f"arfa ay={ay} size={arfa_im.size} bottom={ay + arfa_im.size[1]} bead_limit={bead_limit}")
 
     final = Image.new("RGB", (canvas_size, canvas_size), (255, 255, 255))
     final.paste(canvas, mask=canvas.split()[-1])
