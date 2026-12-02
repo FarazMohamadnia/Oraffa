@@ -2,7 +2,8 @@
 """Build Erfa logo with University-of-Tehran–style white pearl ring.
 
 Typography:
-  - Top motto + عرفا: IranNastaliq (classical Persian calligraphy)
+  - Top motto: Noto Nastaliq Urdu Bold (fluid لی — avoids thin rigid لام)
+  - Brand عرفا: IranNastaliq
 """
 
 from __future__ import annotations
@@ -21,8 +22,9 @@ SRC = Path(
     "6e9e7252-d464-4e26-8e88-58130ea3bec8.png"
 )
 FONTS = ROOT / "assets" / "fonts"
-# Classical Persian Nastaliq for both logo texts.
-FONT_MOTTO = FONTS / "IranNastaliq.ttf"
+# Top motto: Noto Nastaliq Urdu Bold — لی ligature is fluid (IranNastaliq's
+# لام stem looked thin/rigid). Brand: IranNastaliq for عرفا.
+FONT_MOTTO = FONTS / "NotoNastaliqUrdu-Bold.ttf"
 FONT_BRAND = FONTS / "IranNastaliq.ttf"
 OUT_DIR = ROOT / "assets"
 ARTIFACTS = Path("/opt/cursor/artifacts")
@@ -33,14 +35,16 @@ WING_CUT = 651
 
 CYAN = (0, 181, 226)  # Tehran cyan #00B5E2
 BEAD_R = 19.0
-PATH_R = 462.0
-MARGIN = 38
-# Nastaliq has tall ascenders/descenders — keep sizes moderate and clearance larger.
-TOP_FONT = 36
-ARFA_FONT = 92
-TEXT_CLEARANCE = 40
-TEXT_INWARD = 0.28
+# Larger pearl path → longer text arc so motto/brand can grow.
+PATH_R = 510.0
+MARGIN = 40
+TOP_FONT = 60
+ARFA_FONT = 158
+TEXT_CLEARANCE = 26
+TEXT_INWARD = 0.18
+ARC_SPAN_DEG = 170
 BEAD_SPACING = 0.80
+RENDER_SS = 3  # supersample FreeType bitmaps for cleaner stems
 
 
 def fit_circle(arr: np.ndarray) -> tuple[float, float]:
@@ -85,19 +89,24 @@ def render_hb(
     font_size: int,
     color: tuple[int, int, int],
     font_path: Path,
+    *,
+    language: str = "fa",
+    ss: int = RENDER_SS,
 ) -> tuple[Image.Image, float]:
-    face = Face(str(font_path))
-    face.set_char_size(font_size * 64)
+    """Shape with HarfBuzz, rasterize via FreeType, max-coverage + supersample."""
+    fs = font_size * ss
     fontdata = font_path.read_bytes()
     hb_font = hb.Font(hb.Face(fontdata))
-    hb_font.scale = (font_size * 64, font_size * 64)
+    hb_font.scale = (fs * 64, fs * 64)
     buf = hb.Buffer()
     buf.add_str(text)
-    buf.guess_segment_properties()
+    buf.direction = "rtl"
+    buf.script = "Arab"
+    buf.language = language
     hb.shape(hb_font, buf)
 
     face_g = Face(str(font_path))
-    face_g.set_char_size(font_size * 64)
+    face_g.set_char_size(fs * 64)
     glyphs = []
     pen_x = 0.0
     box = None
@@ -119,11 +128,10 @@ def render_hb(
             ]
         pen_x += pos.x_advance
 
-    pad = 8
+    pad = 8 * ss
     sw = int(math.ceil(box[2] - box[0] + 2 * pad))
     sh = int(math.ceil(box[3] - box[1] + 2 * pad))
-    img = np.zeros((sh, sw, 4), dtype=np.uint8)
-    col = np.array([*color, 255], dtype=np.uint8)
+    cover = np.zeros((sh, sw), dtype=np.float32)
     for gx, gy, bmp in glyphs:
         x0 = int(round(gx - box[0] + pad))
         y0 = int(round(gy - box[1] + pad))
@@ -133,12 +141,20 @@ def render_hb(
         if x1 >= x2 or y1 >= y2:
             continue
         a = bmp[y1 - y0 : y2 - y0, x1 - x0 : x2 - x0].astype(np.float32) / 255
-        reg = img[y1:y2, x1:x2].astype(np.float32)
-        for c in range(3):
-            reg[:, :, c] = reg[:, :, c] * (1 - a) + col[c] * a
-        reg[:, :, 3] = np.maximum(reg[:, :, 3], a * 255)
-        img[y1:y2, x1:x2] = reg.astype(np.uint8)
-    return Image.fromarray(img, "RGBA"), pen_x / 64.0
+        cover[y1:y2, x1:x2] = np.maximum(cover[y1:y2, x1:x2], a)
+
+    img = np.zeros((sh, sw, 4), dtype=np.uint8)
+    col = np.array(color, dtype=np.float32)
+    for c in range(3):
+        img[:, :, c] = (col[c] * cover).astype(np.uint8)
+    img[:, :, 3] = (np.clip(cover, 0, 1) * 255).astype(np.uint8)
+    out = Image.fromarray(img, "RGBA")
+    if ss > 1:
+        out = out.resize(
+            (max(1, out.size[0] // ss), max(1, out.size[1] // ss)),
+            Image.Resampling.LANCZOS,
+        )
+    return out, (pen_x / 64.0) / ss
 
 
 def make_tehran_pearl(radius: float) -> Image.Image:
@@ -186,20 +202,24 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
 def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float, font_size: int) -> None:
     words = INSTITUTE.split(" ")
     teal = (0, 110, 130)
-    # Extra inset: Nastaliq glyph boxes are much taller than the optical size.
-    text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.35
+    # Extra inset: Nastaliq glyph boxes are taller than the optical size.
+    # Nastaliq glyph boxes are taller than the optical size — inset from pearls.
+    text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.20
+    span = math.radians(ARC_SPAN_DEG)
 
     while True:
         word_imgs = []
         for wd in words:
-            im, adv = render_hb(wd, font_size, teal, FONT_MOTTO)
-            word_imgs.append((im, max(adv, im.size[0] * 0.80)))
-        gap = max(8, font_size // 3)
+            # HarfBuzz advance only — glyph boxes overhang and must not
+            # inflate spacing or the fit loop shrinks the size.
+            im, adv = render_hb(wd, font_size, teal, FONT_MOTTO, language="urd")
+            word_imgs.append((im, max(adv, 1.0)))
+        gap = max(6, font_size // 4)
         total = sum(a for _, a in word_imgs) + gap * (len(word_imgs) - 1)
-        if total <= text_r * math.radians(150) or font_size <= 20:
+        if total <= text_r * span or font_size <= 22:
             break
         font_size -= 1
-        text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.35
+        text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.20
 
     half = total / (2 * text_r)
     overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
@@ -216,6 +236,7 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
         overlay.alpha_composite(rot_im, (int(px - gw / 2), int(py - gh / 2)))
         cursor += adv + gap
     canvas.alpha_composite(overlay)
+    print(f"top motto final size={font_size} arc={ARC_SPAN_DEG}deg")
 
 
 def main() -> None:
