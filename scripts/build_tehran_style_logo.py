@@ -35,11 +35,11 @@ CYAN = (0, 181, 226)  # Tehran cyan #00B5E2
 BEAD_R = 19.0
 PATH_R = 510.0
 MARGIN = 40
-TOP_FONT = 92
+TOP_FONT = 110
 ARFA_FONT = 168
 # Keep motto inside the pearl ring while filling ~half the circle.
-TEXT_CLEARANCE = 34
-TEXT_INWARD = 0.16
+TEXT_CLEARANCE = 28
+TEXT_INWARD = 0.14
 ARC_SPAN_DEG = 180
 BEAD_SPACING = 0.80
 RENDER_SS = 3  # render Nastaliq oversized then downscale
@@ -182,28 +182,36 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     """
     teal = (0, 110, 130)
     span = math.radians(ARC_SPAN_DEG)
+    half = span / 2
 
     def radius_for(size: int) -> float:
         # Leave room for Nastaliq ascenders above the baseline toward the pearls.
-        return bead_inner - TEXT_CLEARANCE - size * 1.05
+        return bead_inner - TEXT_CLEARANCE - size * 0.95
 
     text_r = radius_for(font_size)
     while True:
         strip, advance = render_raqm(INSTITUTE, font_size, teal, FONT_MOTTO, language="fa")
+        # Trim transparent padding so the visible phrase fills the half-circle.
+        alpha_full = np.array(strip.split()[-1])
+        ys, xs = np.where(alpha_full > 8)
+        if len(xs):
+            pad = 2
+            left = max(0, int(xs.min()) - pad)
+            right = min(strip.size[0], int(xs.max()) + pad + 1)
+            top = max(0, int(ys.min()) - pad)
+            bottom = min(strip.size[1], int(ys.max()) + pad + 1)
+            strip = strip.crop((left, top, right, bottom))
         width = float(strip.size[0])
         height = float(strip.size[1])
         text_r = radius_for(font_size)
-        # Ascenders map outward toward pearls — keep them inside bead_inner.
-        fits_arc = width <= text_r * span * 0.98
-        fits_ring = (text_r + height * 0.58) <= (bead_inner - 6)
-        if (fits_arc and fits_ring) or font_size <= 22:
+        # Grow as large as the ring allows; map onto a fixed half-circle arc.
+        fits_ring = (text_r + height * 0.52) <= (bead_inner - 8)
+        if fits_ring or font_size <= 22:
             break
         font_size -= 1
 
     inward = TEXT_INWARD * font_size
     base_r = text_r - inward
-    # Fill as much of the half-circle as the rendered width allows (capped at span/2).
-    half = min(width / (2 * text_r), span / 2)
     arr = np.array(strip, dtype=np.float32)
     sh, sw = arr.shape[0], arr.shape[1]
     alpha = arr[:, :, 3]
@@ -213,22 +221,22 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     out_ss = 2
     oh, ow = canvas.size[1] * out_ss, canvas.size[0] * out_ss
     out = np.zeros((oh, ow, 4), dtype=np.float32)
-    band = font_size * 1.9 * out_ss
+    band = font_size * 1.85 * out_ss
     yy, xx = np.mgrid[0:oh, 0:ow].astype(np.float32)
     dx = xx - cx * out_ss
     dy = yy - cy * out_ss
     rr = np.sqrt(dx * dx + dy * dy)
     ang = np.arctan2(dy, dx)
-    # strip x=0 → left arc endpoint; x=sw → right arc endpoint
-    x_src = (ang - (-math.pi / 2 - half)) * text_r
+    # Map the full trimmed strip across exactly half the circle (9→3 o'clock).
+    x_src = (ang - (-math.pi / 2 - half)) / span * (sw - 1)
     # larger radius (toward pearls) = above baseline in the strip
     y_src = base_row - (rr / out_ss - base_r)
 
     # Hard stop before the pearl path so enlarged Nastaliq never spills out.
-    max_r = (bead_inner - 4) * out_ss
+    max_r = (bead_inner - 6) * out_ss
     mask = (
-        (ang >= (-math.pi / 2 - half - 0.02))
-        & (ang <= (-math.pi / 2 + half + 0.02))
+        (ang >= (-math.pi / 2 - half - 0.01))
+        & (ang <= (-math.pi / 2 + half + 0.01))
         & (rr >= (base_r * out_ss - band))
         & (rr <= min(base_r * out_ss + band, max_r))
         & (x_src >= 0)
@@ -262,7 +270,7 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     canvas.alpha_composite(layer)
     print(
         f"top motto final size={font_size} arc={ARC_SPAN_DEG}deg "
-        f"font={FONT_MOTTO.name} strip={sw}x{sh} adv={advance:.0f}"
+        f"font={FONT_MOTTO.name} strip={sw}x{sh} adv={advance:.0f} text_r={text_r:.1f}"
     )
 
 
