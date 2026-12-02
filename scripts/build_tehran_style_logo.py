@@ -35,11 +35,12 @@ CYAN = (0, 181, 226)  # Tehran cyan #00B5E2
 BEAD_R = 19.0
 PATH_R = 510.0
 MARGIN = 40
-TOP_FONT = 64
+TOP_FONT = 92
 ARFA_FONT = 168
-TEXT_CLEARANCE = 28
-TEXT_INWARD = 0.18
-ARC_SPAN_DEG = 165
+# Keep motto inside the pearl ring while filling ~half the circle.
+TEXT_CLEARANCE = 34
+TEXT_INWARD = 0.16
+ARC_SPAN_DEG = 180
 BEAD_SPACING = 0.80
 RENDER_SS = 3  # render Nastaliq oversized then downscale
 
@@ -177,23 +178,32 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     """Curved institute motto as ONE IranNastaliq+raqm run, polar-warped onto the arc.
 
     Full-phrase shaping keeps correct joins and natural word spacing; the warp
-    only bends the finished calligraphy onto the top arc.
+    only bends the finished calligraphy onto the top arc (~half circle).
     """
     teal = (0, 110, 130)
-    text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.15
     span = math.radians(ARC_SPAN_DEG)
 
+    def radius_for(size: int) -> float:
+        # Leave room for Nastaliq ascenders above the baseline toward the pearls.
+        return bead_inner - TEXT_CLEARANCE - size * 1.05
+
+    text_r = radius_for(font_size)
     while True:
         strip, advance = render_raqm(INSTITUTE, font_size, teal, FONT_MOTTO, language="fa")
         width = float(strip.size[0])
-        if width <= text_r * span or font_size <= 22:
+        height = float(strip.size[1])
+        text_r = radius_for(font_size)
+        # Ascenders map outward toward pearls — keep them inside bead_inner.
+        fits_arc = width <= text_r * span * 0.98
+        fits_ring = (text_r + height * 0.58) <= (bead_inner - 6)
+        if (fits_arc and fits_ring) or font_size <= 22:
             break
         font_size -= 1
-        text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.15
 
     inward = TEXT_INWARD * font_size
     base_r = text_r - inward
-    half = width / (2 * text_r)
+    # Fill as much of the half-circle as the rendered width allows (capped at span/2).
+    half = min(width / (2 * text_r), span / 2)
     arr = np.array(strip, dtype=np.float32)
     sh, sw = arr.shape[0], arr.shape[1]
     alpha = arr[:, :, 3]
@@ -214,11 +224,13 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     # larger radius (toward pearls) = above baseline in the strip
     y_src = base_row - (rr / out_ss - base_r)
 
+    # Hard stop before the pearl path so enlarged Nastaliq never spills out.
+    max_r = (bead_inner - 4) * out_ss
     mask = (
         (ang >= (-math.pi / 2 - half - 0.02))
         & (ang <= (-math.pi / 2 + half + 0.02))
         & (rr >= (base_r * out_ss - band))
-        & (rr <= (base_r * out_ss + band))
+        & (rr <= min(base_r * out_ss + band, max_r))
         & (x_src >= 0)
         & (x_src < sw - 1)
         & (y_src >= 0)
