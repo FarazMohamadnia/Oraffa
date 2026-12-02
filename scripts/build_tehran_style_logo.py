@@ -38,9 +38,9 @@ MARGIN = 56
 TOP_FONT = 88
 ARFA_FONT = 168
 # Keep motto clear of both the pearl ring and the central emblem.
-TEXT_CLEARANCE = 58
+TEXT_CLEARANCE = 44
 ICON_CLEARANCE = 36
-TEXT_INWARD = 0.04
+TEXT_INWARD = 0.02
 ARC_SPAN_DEG = 172
 BEAD_SPACING = 0.76
 RENDER_SS = 4  # render Nastaliq oversized then downscale
@@ -180,11 +180,10 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
 def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float, font_size: int) -> None:
     """Curved institute motto as ONE IranNastaliq+raqm run, polar-warped onto the arc.
 
-    Full-phrase shaping keeps correct joins and natural word spacing; the warp
-    only bends the finished calligraphy onto the top arc (~half circle).
+    Full-phrase shaping keeps joins (including اندیشه); text sits a bit higher
+    toward the pearl ring without overlapping the emblem.
     """
     teal = (0, 88, 108)
-    span_cap = math.radians(ARC_SPAN_DEG)
     ring_limit = bead_inner - TEXT_CLEARANCE
     icon_limit = EMBLEM_SAFE_R + ICON_CLEARANCE
     corridor = max(40.0, ring_limit - icon_limit)
@@ -192,90 +191,79 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     text_r = 0.0
     while True:
         strip, advance = render_raqm(INSTITUTE, font_size, teal, FONT_MOTTO, language="fa")
-        # Trim loosely — keep terminals of اندیشه intact.
         alpha_full = np.array(strip.split()[-1])
         ys, xs = np.where(alpha_full > 4)
         if len(xs):
-            pad = max(14, font_size // 6)
-            left = max(0, int(xs.min()) - pad)
-            right = min(strip.size[0], int(xs.max()) + pad + 1)
-            top = max(0, int(ys.min()) - pad)
-            bottom = min(strip.size[1], int(ys.max()) + pad + 1)
+            pad_y = max(18, font_size // 5)
+            pad_l = max(24, font_size // 3)  # keep final ه of اندیشه
+            pad_r = max(16, font_size // 5)
+            left = max(0, int(xs.min()) - pad_l)
+            right = min(strip.size[0], int(xs.max()) + pad_r + 1)
+            top = max(0, int(ys.min()) - pad_y)
+            bottom = min(strip.size[1], int(ys.max()) + pad_y + 1)
             strip = strip.crop((left, top, right, bottom))
         height = float(strip.size[1])
-        # Prefer a slightly inward seat so ascenders clear the pearls.
-        text_r = icon_limit + 0.40 * corridor
+        # A bit higher toward the pearl ring.
+        text_r = icon_limit + 0.62 * corridor
         fits = height <= corridor * 0.74
         if fits or font_size <= 22:
             break
         font_size -= 1
 
-    # Upscale strip before warp so thin Nastaliq of اندیشه stays solid.
-    strip = strip.resize(
-        (strip.size[0] * 2, strip.size[1] * 2),
+    # Slightly widen the left end (اندیشه) so polar warp does not crush شه.
+    sw0, sh0 = strip.size
+    left_n = max(1, int(round(sw0 * 0.17)))
+    left_part = strip.crop((0, 0, left_n, sh0))
+    rest = strip.crop((left_n, 0, sw0, sh0))
+    left_wide = left_part.resize(
+        (int(round(left_n * 1.16)), sh0),
         Image.Resampling.LANCZOS,
     )
+    strip = Image.new("RGBA", (left_wide.size[0] + rest.size[0], sh0), (0, 0, 0, 0))
+    strip.paste(left_wide, (0, 0), left_wide)
+    strip.paste(rest, (left_wide.size[0], 0), rest)
+
     arr = np.array(strip, dtype=np.float32)
     sh, sw = arr.shape[0], arr.shape[1]
-    alpha0 = arr[:, :, 3].copy()
-    row_mass = alpha0.sum(axis=1)
-    # Center-of-mass baseline (argmax can sit on the top pad and clip اندیشه).
+    alpha = arr[:, :, 3]
+    row_mass = alpha.sum(axis=1)
     if row_mass.max() > 0:
         ys = np.arange(sh, dtype=np.float64)
         base_row = int(round(float(np.average(ys, weights=row_mass + 1e-6))))
-        base_row = int(np.clip(base_row, int(sh * 0.30), int(sh * 0.70)))
+        base_row = int(np.clip(base_row, int(sh * 0.32), int(sh * 0.68)))
     else:
         base_row = sh // 2
 
-    # Extra stroke support on the left third (اندیشه side of the RTL strip).
-    left_w = max(1, sw // 3)
-    support = alpha0.copy()
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            if dy == 0 and dx == 0:
-                continue
-            support[:, :left_w] = np.maximum(
-                support[:, :left_w],
-                np.roll(np.roll(alpha0, dy, axis=0), dx, axis=1)[:, :left_w],
-            )
-    arr[:, :, 3] = np.clip(np.maximum(alpha0, support * 0.88), 0, 255)
-    ink = arr[:, :, 3] > 12
-    for c in range(3):
-        arr[:, :, c] = np.where(ink, teal[c], arr[:, :, c])
+    col_mass = alpha.sum(axis=0)
+    ink_cols = np.where(col_mass > 40)[0]
+    x0_ink = int(ink_cols[0]) if len(ink_cols) else 0
+    x1_ink = int(ink_cols[-1]) if len(ink_cols) else sw - 1
 
-    inward = TEXT_INWARD * font_size
-    base_r = text_r - inward
-    height = float(sh)
-
-    # Only mild stretch past the natural arc length — keeps اندیشه solid.
-    natural = (sw / 2.0) / max(text_r, 1.0)  # strip was 2x upscaled
-    span = min(span_cap, natural * 1.05)
+    base_r = text_r - TEXT_INWARD * font_size
+    natural = (x1_ink - x0_ink) / max(text_r, 1.0)
+    span = min(math.radians(ARC_SPAN_DEG), natural)
     half = span / 2
 
-    out_ss = 2
+    out_ss = 3
     oh, ow = canvas.size[1] * out_ss, canvas.size[0] * out_ss
     out = np.zeros((oh, ow, 4), dtype=np.float32)
-    band = max(height * 0.55, font_size * 2.05) * out_ss
+    band = max(height * 1.08, font_size * 2.05) * out_ss
     yy, xx = np.mgrid[0:oh, 0:ow].astype(np.float32)
     dx = xx - cx * out_ss
     dy = yy - cy * out_ss
     rr = np.sqrt(dx * dx + dy * dy)
     ang = np.arctan2(dy, dx)
-    # Map the full shaped strip across the arc (order/joins unchanged).
-    x_src = (ang - (-math.pi / 2 - half)) / span * (sw - 1)
-    # larger radius (toward pearls) = above baseline in the strip
-    y_src = base_row - (rr / out_ss - base_r) * 2.0  # strip is 2x
-
-    # Soft corridor guards — placed so full glyph height of اندیشه fits.
-    max_r = (ring_limit - 8) * out_ss
-    min_r = (icon_limit + 8) * out_ss
+    x_src = x0_ink + (ang - (-math.pi / 2 - half)) / span * (x1_ink - x0_ink)
+    y_src = base_row - (rr / out_ss - base_r)
+    max_r = (ring_limit - 2) * out_ss
+    min_r = (icon_limit + 4) * out_ss
     mask = (
-        (ang >= (-math.pi / 2 - half - 0.01))
-        & (ang <= (-math.pi / 2 + half + 0.01))
+        (ang >= (-math.pi / 2 - half - 0.012))
+        & (ang <= (-math.pi / 2 + half + 0.012))
         & (rr >= max(base_r * out_ss - band, min_r))
         & (rr <= min(base_r * out_ss + band, max_r))
-        & (x_src >= 0)
-        & (x_src < sw - 1)
+        & (x_src >= x0_ink)
+        & (x_src <= x1_ink)
         & (y_src >= 0)
         & (y_src < sh - 1)
     )
