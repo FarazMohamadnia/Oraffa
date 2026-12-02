@@ -32,19 +32,17 @@ ARFA = "عرفا"
 WING_CUT = 651
 
 CYAN = (0, 181, 226)  # Tehran cyan #00B5E2
-BEAD_R = 28.0
-PATH_R = 720.0  # wide white band between emblem and pearls
-MARGIN = 56
-TOP_FONT = 88
+BEAD_R = 29.0
+PATH_R = 508.0
+MARGIN = 48
+TOP_FONT = 106
 ARFA_FONT = 168
-# Keep motto clear of both the pearl ring and the central emblem.
-TEXT_CLEARANCE = 44
-ICON_CLEARANCE = 36
-TEXT_INWARD = 0.02
-ARC_SPAN_DEG = 172
+# Keep motto clear of the pearl ring; seat a bit higher than before.
+TEXT_CLEARANCE = 26
+TEXT_INWARD = 0.10
+ARC_SPAN_DEG = 190
 BEAD_SPACING = 0.76
-RENDER_SS = 4  # render Nastaliq oversized then downscale
-EMBLEM_SAFE_R = 352.0  # keep curved text outside the icon/wings
+RENDER_SS = 3  # render Nastaliq oversized then downscale
 
 
 def fit_circle(arr: np.ndarray) -> tuple[float, float]:
@@ -180,57 +178,48 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
 def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float, font_size: int) -> None:
     """Curved institute motto as ONE IranNastaliq+raqm run, polar-warped onto the arc.
 
-    Full-phrase shaping keeps joins (including اندیشه); text sits a bit higher
-    toward the pearl ring without overlapping the emblem.
+    Keeps previous large size; only fixes اندیشه clipping and seats text a bit higher.
     """
-    teal = (0, 88, 108)
-    ring_limit = bead_inner - TEXT_CLEARANCE
-    icon_limit = EMBLEM_SAFE_R + ICON_CLEARANCE
-    corridor = max(40.0, ring_limit - icon_limit)
+    teal = (0, 110, 130)
+    span = math.radians(ARC_SPAN_DEG)
+    half = span / 2
 
-    text_r = 0.0
+    def radius_for(size: int) -> float:
+        # Slightly higher than before (closer to pearls), same overall scale.
+        return bead_inner - TEXT_CLEARANCE - size * 0.88
+
+    text_r = radius_for(font_size)
     while True:
         strip, advance = render_raqm(INSTITUTE, font_size, teal, FONT_MOTTO, language="fa")
         alpha_full = np.array(strip.split()[-1])
         ys, xs = np.where(alpha_full > 4)
         if len(xs):
-            pad_y = max(18, font_size // 5)
-            pad_l = max(24, font_size // 3)  # keep final ه of اندیشه
-            pad_r = max(16, font_size // 5)
+            pad_y = max(12, font_size // 8)
+            pad_l = max(20, font_size // 4)  # keep final ه of اندیشه
+            pad_r = max(10, font_size // 8)
             left = max(0, int(xs.min()) - pad_l)
             right = min(strip.size[0], int(xs.max()) + pad_r + 1)
             top = max(0, int(ys.min()) - pad_y)
             bottom = min(strip.size[1], int(ys.max()) + pad_y + 1)
             strip = strip.crop((left, top, right, bottom))
         height = float(strip.size[1])
-        # A bit higher toward the pearl ring.
-        text_r = icon_limit + 0.62 * corridor
-        fits = height <= corridor * 0.74
-        if fits or font_size <= 22:
+        text_r = radius_for(font_size)
+        fits_ring = (text_r + height * 0.52) <= (bead_inner - 6)
+        if fits_ring or font_size <= 22:
             break
         font_size -= 1
 
-    # Slightly widen the left end (اندیشه) so polar warp does not crush شه.
-    sw0, sh0 = strip.size
-    left_n = max(1, int(round(sw0 * 0.17)))
-    left_part = strip.crop((0, 0, left_n, sh0))
-    rest = strip.crop((left_n, 0, sw0, sh0))
-    left_wide = left_part.resize(
-        (int(round(left_n * 1.16)), sh0),
-        Image.Resampling.LANCZOS,
-    )
-    strip = Image.new("RGBA", (left_wide.size[0] + rest.size[0], sh0), (0, 0, 0, 0))
-    strip.paste(left_wide, (0, 0), left_wide)
-    strip.paste(rest, (left_wide.size[0], 0), rest)
-
+    inward = TEXT_INWARD * font_size
+    base_r = text_r - inward
     arr = np.array(strip, dtype=np.float32)
     sh, sw = arr.shape[0], arr.shape[1]
     alpha = arr[:, :, 3]
     row_mass = alpha.sum(axis=1)
+    # Center-of-mass baseline — argmax on the top pad was clipping اندیشه.
     if row_mass.max() > 0:
         ys = np.arange(sh, dtype=np.float64)
         base_row = int(round(float(np.average(ys, weights=row_mass + 1e-6))))
-        base_row = int(np.clip(base_row, int(sh * 0.32), int(sh * 0.68)))
+        base_row = int(np.clip(base_row, int(sh * 0.30), int(sh * 0.70)))
     else:
         base_row = sh // 2
 
@@ -239,28 +228,24 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     x0_ink = int(ink_cols[0]) if len(ink_cols) else 0
     x1_ink = int(ink_cols[-1]) if len(ink_cols) else sw - 1
 
-    base_r = text_r - TEXT_INWARD * font_size
-    natural = (x1_ink - x0_ink) / max(text_r, 1.0)
-    span = min(math.radians(ARC_SPAN_DEG), natural)
-    half = span / 2
-
-    out_ss = 3
+    out_ss = 2
     oh, ow = canvas.size[1] * out_ss, canvas.size[0] * out_ss
     out = np.zeros((oh, ow, 4), dtype=np.float32)
-    band = max(height * 1.08, font_size * 2.05) * out_ss
+    band = font_size * 1.85 * out_ss
     yy, xx = np.mgrid[0:oh, 0:ow].astype(np.float32)
     dx = xx - cx * out_ss
     dy = yy - cy * out_ss
     rr = np.sqrt(dx * dx + dy * dy)
     ang = np.arctan2(dy, dx)
+    # Map ink columns across the fixed arc so empty pad does not eat اندیشه.
     x_src = x0_ink + (ang - (-math.pi / 2 - half)) / span * (x1_ink - x0_ink)
     y_src = base_row - (rr / out_ss - base_r)
-    max_r = (ring_limit - 2) * out_ss
-    min_r = (icon_limit + 4) * out_ss
+
+    max_r = (bead_inner - TEXT_CLEARANCE + 4) * out_ss
     mask = (
-        (ang >= (-math.pi / 2 - half - 0.012))
-        & (ang <= (-math.pi / 2 + half + 0.012))
-        & (rr >= max(base_r * out_ss - band, min_r))
+        (ang >= (-math.pi / 2 - half - 0.01))
+        & (ang <= (-math.pi / 2 + half + 0.01))
+        & (rr >= (base_r * out_ss - band))
         & (rr <= min(base_r * out_ss + band, max_r))
         & (x_src >= x0_ink)
         & (x_src <= x1_ink)
@@ -292,7 +277,7 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
         layer = layer.resize(canvas.size, Image.Resampling.LANCZOS)
     canvas.alpha_composite(layer)
     print(
-        f"top motto final size={font_size} arc={math.degrees(span):.1f}deg "
+        f"top motto final size={font_size} arc={ARC_SPAN_DEG}deg "
         f"font={FONT_MOTTO.name} strip={sw}x{sh} adv={advance:.0f} "
         f"text_r={text_r:.1f} base_row={base_row}"
     )
