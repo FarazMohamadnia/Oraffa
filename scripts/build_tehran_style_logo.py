@@ -349,15 +349,17 @@ def main() -> None:
             )
         )
     ax = int(cx - arfa_im.size[0] / 2)
-    # Nest just into the wing V so عرفا sits close under the emblem, clear of pearls.
+    # Center عرفا in the band between the wing tips and the pearl ring.
     wing_bottom = WING_CUT + oy
-    ay = wing_bottom - 28
-    arfa_bottom = ay + arfa_im.size[1]
-    bead_limit = int(cy + bead_inner - 22)
-    if arfa_bottom > bead_limit:
-        ay = bead_limit - arfa_im.size[1]
+    slot_top = wing_bottom + 8
+    slot_bot = int(cy + bead_inner - 20)
+    ay = int(round((slot_top + slot_bot) / 2 - arfa_im.size[1] / 2))
+    ay = max(slot_top, min(ay, slot_bot - arfa_im.size[1]))
     canvas.alpha_composite(arfa_im, (ax, ay))
-    print(f"arfa ay={ay} size={arfa_im.size} bottom={ay + arfa_im.size[1]} bead_limit={bead_limit}")
+    print(
+        f"arfa ay={ay} size={arfa_im.size} bottom={ay + arfa_im.size[1]} "
+        f"slot={slot_top}-{slot_bot}"
+    )
 
     final = Image.new("RGB", (canvas_size, canvas_size), (255, 255, 255))
     final.paste(canvas, mask=canvas.split()[-1])
