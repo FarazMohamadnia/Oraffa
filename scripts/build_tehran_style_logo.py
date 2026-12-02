@@ -32,17 +32,19 @@ ARFA = "عرفا"
 WING_CUT = 651
 
 CYAN = (0, 181, 226)  # Tehran cyan #00B5E2
-BEAD_R = 29.0
-PATH_R = 508.0
-MARGIN = 48
-TOP_FONT = 106
+BEAD_R = 28.0
+PATH_R = 720.0  # wide white band between emblem and pearls
+MARGIN = 56
+TOP_FONT = 88
 ARFA_FONT = 168
-# Keep motto inside the pearl ring; stretch a bit past half toward the sides.
-TEXT_CLEARANCE = 34
-TEXT_INWARD = 0.18
-ARC_SPAN_DEG = 210
+# Keep motto clear of both the pearl ring and the central emblem.
+TEXT_CLEARANCE = 58
+ICON_CLEARANCE = 36
+TEXT_INWARD = 0.04
+ARC_SPAN_DEG = 172
 BEAD_SPACING = 0.76
-RENDER_SS = 3  # render Nastaliq oversized then downscale
+RENDER_SS = 4  # render Nastaliq oversized then downscale
+EMBLEM_SAFE_R = 352.0  # keep curved text outside the icon/wings
 
 
 def fit_circle(arr: np.ndarray) -> tuple[float, float]:
@@ -107,7 +109,8 @@ def render_raqm(
     if bbox is None:
         raise RuntimeError(f"empty glyph for {text!r}")
     x0, y0, x1, y1 = bbox
-    pad = 12 * ss
+    # IranNastaliq terminals (esp. final ه in اندیشه) need generous padding.
+    pad = max(28 * ss, int(round(font_size * 0.55 * ss)))
     sw = int(math.ceil(x1 - x0 + 2 * pad))
     sh = int(math.ceil(y1 - y0 + 2 * pad))
     img = Image.new("RGBA", (max(1, sw), max(1, sh)), (0, 0, 0, 0))
@@ -180,48 +183,79 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     Full-phrase shaping keeps correct joins and natural word spacing; the warp
     only bends the finished calligraphy onto the top arc (~half circle).
     """
-    teal = (0, 110, 130)
-    span = math.radians(ARC_SPAN_DEG)
-    half = span / 2
+    teal = (0, 88, 108)
+    span_cap = math.radians(ARC_SPAN_DEG)
+    ring_limit = bead_inner - TEXT_CLEARANCE
+    icon_limit = EMBLEM_SAFE_R + ICON_CLEARANCE
+    corridor = max(40.0, ring_limit - icon_limit)
 
-    def radius_for(size: int) -> float:
-        # Leave room for Nastaliq ascenders above the baseline toward the pearls.
-        return bead_inner - TEXT_CLEARANCE - size * 0.95
-
-    text_r = radius_for(font_size)
+    text_r = 0.0
     while True:
         strip, advance = render_raqm(INSTITUTE, font_size, teal, FONT_MOTTO, language="fa")
-        # Trim transparent padding so the visible phrase fills the half-circle.
+        # Trim loosely — keep terminals of اندیشه intact.
         alpha_full = np.array(strip.split()[-1])
-        ys, xs = np.where(alpha_full > 8)
+        ys, xs = np.where(alpha_full > 4)
         if len(xs):
-            pad = 2
+            pad = max(14, font_size // 6)
             left = max(0, int(xs.min()) - pad)
             right = min(strip.size[0], int(xs.max()) + pad + 1)
             top = max(0, int(ys.min()) - pad)
             bottom = min(strip.size[1], int(ys.max()) + pad + 1)
             strip = strip.crop((left, top, right, bottom))
-        width = float(strip.size[0])
         height = float(strip.size[1])
-        text_r = radius_for(font_size)
-        # Grow as large as the ring allows; map onto a fixed top arc.
-        fits_ring = (text_r + height * 0.50) <= (bead_inner - 10)
-        if fits_ring or font_size <= 22:
+        # Prefer a slightly inward seat so ascenders clear the pearls.
+        text_r = icon_limit + 0.40 * corridor
+        fits = height <= corridor * 0.74
+        if fits or font_size <= 22:
             break
         font_size -= 1
 
-    inward = TEXT_INWARD * font_size
-    base_r = text_r - inward
+    # Upscale strip before warp so thin Nastaliq of اندیشه stays solid.
+    strip = strip.resize(
+        (strip.size[0] * 2, strip.size[1] * 2),
+        Image.Resampling.LANCZOS,
+    )
     arr = np.array(strip, dtype=np.float32)
     sh, sw = arr.shape[0], arr.shape[1]
-    alpha = arr[:, :, 3]
-    row_mass = alpha.sum(axis=1)
-    base_row = int(np.argmax(row_mass)) if row_mass.max() > 0 else sh // 2
+    alpha0 = arr[:, :, 3].copy()
+    row_mass = alpha0.sum(axis=1)
+    # Center-of-mass baseline (argmax can sit on the top pad and clip اندیشه).
+    if row_mass.max() > 0:
+        ys = np.arange(sh, dtype=np.float64)
+        base_row = int(round(float(np.average(ys, weights=row_mass + 1e-6))))
+        base_row = int(np.clip(base_row, int(sh * 0.30), int(sh * 0.70)))
+    else:
+        base_row = sh // 2
+
+    # Extra stroke support on the left third (اندیشه side of the RTL strip).
+    left_w = max(1, sw // 3)
+    support = alpha0.copy()
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dy == 0 and dx == 0:
+                continue
+            support[:, :left_w] = np.maximum(
+                support[:, :left_w],
+                np.roll(np.roll(alpha0, dy, axis=0), dx, axis=1)[:, :left_w],
+            )
+    arr[:, :, 3] = np.clip(np.maximum(alpha0, support * 0.88), 0, 255)
+    ink = arr[:, :, 3] > 12
+    for c in range(3):
+        arr[:, :, c] = np.where(ink, teal[c], arr[:, :, c])
+
+    inward = TEXT_INWARD * font_size
+    base_r = text_r - inward
+    height = float(sh)
+
+    # Only mild stretch past the natural arc length — keeps اندیشه solid.
+    natural = (sw / 2.0) / max(text_r, 1.0)  # strip was 2x upscaled
+    span = min(span_cap, natural * 1.05)
+    half = span / 2
 
     out_ss = 2
     oh, ow = canvas.size[1] * out_ss, canvas.size[0] * out_ss
     out = np.zeros((oh, ow, 4), dtype=np.float32)
-    band = font_size * 1.80 * out_ss
+    band = max(height * 0.55, font_size * 2.05) * out_ss
     yy, xx = np.mgrid[0:oh, 0:ow].astype(np.float32)
     dx = xx - cx * out_ss
     dy = yy - cy * out_ss
@@ -230,14 +264,15 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
     # Map the full shaped strip across the arc (order/joins unchanged).
     x_src = (ang - (-math.pi / 2 - half)) / span * (sw - 1)
     # larger radius (toward pearls) = above baseline in the strip
-    y_src = base_row - (rr / out_ss - base_r)
+    y_src = base_row - (rr / out_ss - base_r) * 2.0  # strip is 2x
 
-    # Hard stop before the pearl path so text never overlaps the ring.
-    max_r = (bead_inner - 8) * out_ss
+    # Soft corridor guards — placed so full glyph height of اندیشه fits.
+    max_r = (ring_limit - 8) * out_ss
+    min_r = (icon_limit + 8) * out_ss
     mask = (
         (ang >= (-math.pi / 2 - half - 0.01))
         & (ang <= (-math.pi / 2 + half + 0.01))
-        & (rr >= (base_r * out_ss - band))
+        & (rr >= max(base_r * out_ss - band, min_r))
         & (rr <= min(base_r * out_ss + band, max_r))
         & (x_src >= 0)
         & (x_src < sw - 1)
@@ -269,8 +304,9 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
         layer = layer.resize(canvas.size, Image.Resampling.LANCZOS)
     canvas.alpha_composite(layer)
     print(
-        f"top motto final size={font_size} arc={ARC_SPAN_DEG}deg "
-        f"font={FONT_MOTTO.name} strip={sw}x{sh} adv={advance:.0f} text_r={text_r:.1f}"
+        f"top motto final size={font_size} arc={math.degrees(span):.1f}deg "
+        f"font={FONT_MOTTO.name} strip={sw}x{sh} adv={advance:.0f} "
+        f"text_r={text_r:.1f} base_row={base_row}"
     )
 
 
@@ -294,6 +330,9 @@ def main() -> None:
     canvas.alpha_composite(Image.fromarray(cleaned), (ox, oy))
 
     bead_inner = PATH_R - BEAD_R
+    # Ring first, then text on top so اندیشه cannot be covered by pearls.
+    canvas.alpha_composite(cyan_annulus(canvas_size, cx, cy, PATH_R, BEAD_R))
+    draw_beads(canvas, cx, cy, PATH_R, BEAD_R)
     draw_top_motto(canvas, cx, cy, bead_inner, TOP_FONT)
 
     arfa_im, _ = render_raqm(ARFA, ARFA_FONT, (0, 40, 95), FONT_BRAND, language="fa", ss=2)
@@ -303,9 +342,6 @@ def main() -> None:
         WING_CUT + oy + 8,
     )
     canvas.alpha_composite(arfa_im, (ax, ay))
-
-    canvas.alpha_composite(cyan_annulus(canvas_size, cx, cy, PATH_R, BEAD_R))
-    draw_beads(canvas, cx, cy, PATH_R, BEAD_R)
 
     final = Image.new("RGB", (canvas_size, canvas_size), (255, 255, 255))
     final.paste(canvas, mask=canvas.split()[-1])
