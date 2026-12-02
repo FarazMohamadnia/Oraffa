@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Build Erfa logo with University-of-Tehran–style white pearl ring."""
+"""Build Erfa logo with University-of-Tehran–style white pearl ring.
+
+Typography:
+  - Top motto: Noto Naskh Arabic Bold (formal academic logo style)
+  - عرفا: Estedad Black (modern professional brand mark)
+"""
 
 from __future__ import annotations
 
@@ -16,7 +21,12 @@ SRC = Path(
     "/home/ubuntu/.cursor/projects/agent-repos-Oraffa/assets/"
     "6e9e7252-d464-4e26-8e88-58130ea3bec8.png"
 )
-FONT = Path("/tmp/fonts/vazir/fonts/ttf/Vazirmatn-Bold.ttf")
+FONTS = ROOT / "assets" / "fonts"
+# Dual professional logo pairing:
+# - Noto Naskh Arabic Bold: formal academic seal style for the curved motto
+# - Estedad Black: modern geometric wordmark for عرفا
+FONT_MOTTO = FONTS / "NotoNaskhArabic-Bold.ttf"
+FONT_BRAND = FONTS / "Estedad-Black.ttf"
 OUT_DIR = ROOT / "assets"
 ARTIFACTS = Path("/opt/cursor/artifacts")
 
@@ -28,11 +38,10 @@ CYAN = (0, 181, 226)  # Tehran cyan #00B5E2
 BEAD_R = 19.0
 PATH_R = 462.0
 MARGIN = 38
-TOP_FONT = 44
-ARFA_FONT = 88
-TEXT_CLEARANCE = 28
-TEXT_INWARD = 0.18
-# Overlap factor vs diameter (UT pearls slightly overlap)
+TOP_FONT = 40
+ARFA_FONT = 100
+TEXT_CLEARANCE = 32
+TEXT_INWARD = 0.20
 BEAD_SPACING = 0.80
 
 
@@ -73,10 +82,15 @@ def clean_emblem(arr0: np.ndarray, cx: float, cy: float) -> np.ndarray:
     return out
 
 
-def render_hb(text: str, font_size: int, color: tuple[int, int, int]) -> tuple[Image.Image, float]:
-    face = Face(str(FONT))
+def render_hb(
+    text: str,
+    font_size: int,
+    color: tuple[int, int, int],
+    font_path: Path,
+) -> tuple[Image.Image, float]:
+    face = Face(str(font_path))
     face.set_char_size(font_size * 64)
-    fontdata = FONT.read_bytes()
+    fontdata = font_path.read_bytes()
     hb_font = hb.Font(hb.Face(fontdata))
     hb_font.scale = (font_size * 64, font_size * 64)
     buf = hb.Buffer()
@@ -84,7 +98,7 @@ def render_hb(text: str, font_size: int, color: tuple[int, int, int]) -> tuple[I
     buf.guess_segment_properties()
     hb.shape(hb_font, buf)
 
-    face_g = Face(str(FONT))
+    face_g = Face(str(font_path))
     face_g.set_char_size(font_size * 64)
     glyphs = []
     pen_x = 0.0
@@ -147,7 +161,6 @@ def make_tehran_pearl(radius: float) -> Image.Image:
 
 
 def cyan_annulus(canvas_size: int, cx: float, cy: float, path_r: float, bead_r: float) -> Image.Image:
-    """Cyan band under pearls so white beads read like UT (cyan behind white)."""
     yy, xx = np.mgrid[0:canvas_size, 0:canvas_size].astype(np.float32)
     dd = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
     ann = (dd <= path_r + bead_r * 0.95) & (dd >= path_r - bead_r * 0.95)
@@ -164,7 +177,6 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
         ang = 2 * math.pi * i / n_beads
         px = cx + path_r * math.cos(ang)
         py = cy + path_r * math.sin(ang)
-        # Rotate so crescent faces logo center (like UT inner highlight).
         rot = math.degrees(ang) + 270
         pearl_r = pearl.rotate(-rot, expand=False, resample=Image.Resampling.BICUBIC)
         ix = int(round(px - pearl_r.size[0] / 2))
@@ -175,20 +187,20 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
 
 def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float, font_size: int) -> None:
     words = INSTITUTE.split(" ")
-    teal = (0, 140, 150)
-    text_r = bead_inner - TEXT_CLEARANCE - font_size * 0.85
+    teal = (0, 125, 140)
+    text_r = bead_inner - TEXT_CLEARANCE - font_size * 0.90
 
     while True:
         word_imgs = []
         for wd in words:
-            im, adv = render_hb(wd, font_size, teal)
+            im, adv = render_hb(wd, font_size, teal, FONT_MOTTO)
             word_imgs.append((im, max(adv, im.size[0] * 0.85)))
-        gap = max(4, font_size // 6)
+        gap = max(5, font_size // 5)
         total = sum(a for _, a in word_imgs) + gap * (len(word_imgs) - 1)
-        if total <= text_r * math.radians(146) or font_size <= 22:
+        if total <= text_r * math.radians(148) or font_size <= 22:
             break
         font_size -= 1
-        text_r = bead_inner - TEXT_CLEARANCE - font_size * 0.85
+        text_r = bead_inner - TEXT_CLEARANCE - font_size * 0.90
 
     half = total / (2 * text_r)
     overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
@@ -210,8 +222,9 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float,
 def main() -> None:
     if not SRC.exists():
         raise SystemExit(f"missing source logo: {SRC}")
-    if not FONT.exists():
-        raise SystemExit(f"missing font: {FONT}")
+    for path in (FONT_MOTTO, FONT_BRAND):
+        if not path.exists():
+            raise SystemExit(f"missing font: {path}")
 
     arr0 = np.array(Image.open(SRC).convert("RGBA"))
     cx0, cy0 = fit_circle(arr0)
@@ -228,7 +241,7 @@ def main() -> None:
     bead_inner = PATH_R - BEAD_R
     draw_top_motto(canvas, cx, cy, bead_inner, TOP_FONT)
 
-    arfa_im, _ = render_hb(ARFA, ARFA_FONT, (0, 55, 115))
+    arfa_im, _ = render_hb(ARFA, ARFA_FONT, (0, 45, 105), FONT_BRAND)
     ax = int(cx - arfa_im.size[0] / 2)
     ay = max(int(cy + bead_inner - TEXT_CLEARANCE - arfa_im.size[1]), WING_CUT + oy + 14)
     canvas.alpha_composite(arfa_im, (ax, ay))
@@ -249,6 +262,8 @@ def main() -> None:
         final.save(path)
     final.save(ARTIFACTS / "oraffa-logo-tehran-style.jpg", quality=95)
     print(f"wrote {OUT_DIR / 'oraffa-logo-tehran-style.png'} size={canvas_size}")
+    print(f"motto font: {FONT_MOTTO.name}")
+    print(f"brand font: {FONT_BRAND.name}")
 
 
 if __name__ == "__main__":
