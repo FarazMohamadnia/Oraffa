@@ -27,8 +27,12 @@ WING_CUT = 651
 BEAD_R = 20.0
 PATH_R = 460.0
 MARGIN = 28
-TOP_FONT = 54
-ARFA_FONT = 92
+TOP_FONT = 44
+ARFA_FONT = 88
+# Keep top motto clearly inside the pearl ring (white gap).
+TEXT_CLEARANCE = 34
+BEAD_SHADOW_INSET = 8
+TEXT_INWARD = 0.18  # extra radial pull so glyph tops clear the beads
 
 
 def fit_circle(arr: np.ndarray) -> tuple[float, float]:
@@ -182,29 +186,41 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
     canvas.alpha_composite(layer)
 
 
-def draw_top_motto(canvas: Image.Image, cx: float, cy: float, text_r: float, font_size: int) -> None:
+def draw_top_motto(
+    canvas: Image.Image,
+    cx: float,
+    cy: float,
+    bead_inner: float,
+    font_size: int,
+) -> None:
+    """Place motto on an arc that stays inside the beaded ring with clear margin."""
     words = INSTITUTE.split(" ")
     teal = (0, 140, 150)
+    bead_visual_inner = bead_inner - BEAD_SHADOW_INSET
+    text_r = bead_visual_inner - TEXT_CLEARANCE - font_size * 0.85
+
     while True:
         word_imgs = []
         for wd in words:
             im, adv = render_hb(wd, font_size, teal)
             word_imgs.append((im, max(adv, im.size[0] * 0.85)))
-        gap = max(5, font_size // 6)
+        gap = max(4, font_size // 6)
         total = sum(a for _, a in word_imgs) + gap * (len(word_imgs) - 1)
-        if total <= text_r * math.radians(158) or font_size <= 20:
+        if total <= text_r * math.radians(146) or font_size <= 22:
             break
         font_size -= 1
+        text_r = bead_visual_inner - TEXT_CLEARANCE - font_size * 0.85
 
     half = total / (2 * text_r)
     overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     cursor = 0.0
+    inward = TEXT_INWARD * font_size
     for im, adv in word_imgs:
         mid = cursor + adv / 2
         angle = (-math.pi / 2 + half) - mid / text_r
         rot = math.degrees(angle) + 90
-        px = cx + text_r * math.cos(angle)
-        py = cy + text_r * math.sin(angle)
+        px = cx + text_r * math.cos(angle) - inward * math.cos(angle)
+        py = cy + text_r * math.sin(angle) - inward * math.sin(angle)
         rot_im = im.rotate(-rot, expand=True, resample=Image.Resampling.BICUBIC)
         gw, gh = rot_im.size
         overlay.alpha_composite(rot_im, (int(px - gw / 2), int(py - gh / 2)))
@@ -230,14 +246,20 @@ def main() -> None:
     canvas = Image.new("RGBA", (canvas_size, canvas_size), (255, 255, 255, 255))
     canvas.alpha_composite(Image.fromarray(cleaned), (ox, oy))
 
-    draw_beads(canvas, cx, cy, PATH_R, BEAD_R)
-    draw_top_motto(canvas, cx, cy, PATH_R - BEAD_R - 18, TOP_FONT)
+    bead_inner = PATH_R - BEAD_R
+    draw_top_motto(canvas, cx, cy, bead_inner, TOP_FONT)
 
     arfa_im, _ = render_hb(ARFA, ARFA_FONT, (0, 55, 115))
     ax = int(cx - arfa_im.size[0] / 2)
-    inner_bead = cy + PATH_R - BEAD_R
-    ay = max(int(inner_bead - arfa_im.size[1] - 18), WING_CUT + oy + 14)
+    bead_visual_inner = bead_inner - BEAD_SHADOW_INSET
+    ay = max(
+        int(cy + bead_visual_inner - TEXT_CLEARANCE - arfa_im.size[1]),
+        WING_CUT + oy + 14,
+    )
     canvas.alpha_composite(arfa_im, (ax, ay))
+
+    # Beads last so the ring always sits cleanly outside the text.
+    draw_beads(canvas, cx, cy, PATH_R, BEAD_R)
 
     final = Image.new("RGB", (canvas_size, canvas_size), (255, 255, 255))
     final.paste(canvas, mask=canvas.split()[-1])
