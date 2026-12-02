@@ -119,7 +119,7 @@ def render_hb(text: str, font_size: int, color: tuple[int, int, int]) -> tuple[I
 
 
 def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r: float) -> None:
-    n_beads = int(round(2 * math.pi * path_r / (bead_r * 2.02)))
+    n_beads = int(round(2 * math.pi * path_r / (bead_r * 2.05)))
     layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     for i in range(n_beads):
@@ -127,11 +127,11 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
         px = cx + path_r * math.cos(ang)
         py = cy + path_r * math.sin(ang)
         x0, y0, x1, y1 = px - bead_r, py - bead_r, px + bead_r, py + bead_r
-        draw.ellipse([x0, y0, x1, y1], fill=(0, 125, 135, 255))
-        draw.ellipse([x0 + 1.1, y0 + 1.1, x1 - 1.1, y1 - 1.1], fill=(0, 175, 185, 255))
-        hr = bead_r * 0.32
-        hx, hy = px - bead_r * 0.3, py - bead_r * 0.32
-        draw.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=(230, 255, 255, 235))
+        draw.ellipse([x0, y0, x1, y1], fill=(0, 115, 125, 255))
+        draw.ellipse([x0 + 1.4, y0 + 1.4, x1 - 1.4, y1 - 1.4], fill=(0, 170, 180, 255))
+        hr = bead_r * 0.34
+        hx, hy = px - bead_r * 0.28, py - bead_r * 0.30
+        draw.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=(235, 255, 255, 240))
     canvas.alpha_composite(layer)
 
 
@@ -180,13 +180,13 @@ def main() -> None:
     canvas = Image.new("RGBA", (w, h), (255, 255, 255, 255))
     canvas = Image.alpha_composite(canvas, Image.fromarray(cleaned))
 
-    bead_r, path_r = 5.8, 402.0
+    bead_r, path_r = 9.2, 410.0
     draw_beads(canvas, cx, cy, path_r, bead_r)
-    draw_top_motto(canvas, cx, cy, path_r - 34)
+    draw_top_motto(canvas, cx, cy, path_r - bead_r - 28)
 
     arfa_im, _ = render_hb(ARFA, 58, (0, 55, 115))
     ax = int(cx - arfa_im.size[0] / 2)
-    ay = max(int(cy + path_r - bead_r * 2 - arfa_im.size[1] - 22), WING_CUT + 30)
+    ay = max(int(cy + path_r - bead_r * 2 - arfa_im.size[1] - 18), WING_CUT + 30)
     canvas.alpha_composite(arfa_im, (ax, ay))
 
     final = Image.new("RGB", (w, h), (255, 255, 255))
