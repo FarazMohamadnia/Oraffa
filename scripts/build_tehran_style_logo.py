@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import uharfbuzz as hb
 from freetype import FT_LOAD_RENDER, Face
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = Path(
@@ -118,27 +118,69 @@ def render_hb(text: str, font_size: int, color: tuple[int, int, int]) -> tuple[I
     return Image.fromarray(img, "RGBA"), pen_x / 64.0
 
 
+def make_pearl(radius: float) -> Image.Image:
+    """Soft 3D teal pearl with specular highlight and rim."""
+    size = int(math.ceil(radius * 2)) + 6
+    cx0 = cy0 = size / 2.0
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    dx = (xx - cx0) / radius
+    dy = (yy - cy0) / radius
+    d = np.sqrt(dx * dx + dy * dy)
+    mask = (d <= 1.02).astype(np.float32)
+
+    lx, ly, lz = -0.42, -0.52, 0.74
+    ln = math.sqrt(lx * lx + ly * ly + lz * lz)
+    lx, ly, lz = lx / ln, ly / ln, lz / ln
+    nz = np.sqrt(np.clip(1 - np.minimum(d, 1) ** 2, 0, 1))
+    ndotl = np.clip(dx * lx + dy * ly + nz * lz, 0, 1)
+
+    base = np.array([0.04, 0.66, 0.72], dtype=np.float32)
+    dark = np.array([0.00, 0.28, 0.34], dtype=np.float32)
+    light = np.array([0.62, 0.95, 0.97], dtype=np.float32)
+    rim_col = np.array([0.00, 0.34, 0.40], dtype=np.float32)
+
+    col = dark[None, None, :] * (1 - ndotl[..., None]) + base[None, None, :] * ndotl[..., None]
+    col = col * 0.5 + light[None, None, :] * (ndotl[..., None] ** 1.8) * 0.6
+
+    rim = np.clip((d - 0.70) / 0.30, 0, 1) ** 1.35
+    col = col * (1 - rim[..., None] * 0.58) + rim_col[None, None, :] * (rim[..., None] * 0.58)
+
+    hx, hy = -0.32, -0.38
+    spec = np.exp(-((dx - hx) ** 2 + (dy - hy) ** 2) / (2 * 0.085**2))
+    col = col + spec[..., None] * np.array([0.98, 1.0, 1.0]) * 0.9
+    fill = np.exp(-((dx + 0.2) ** 2 + (dy + 0.25) ** 2) / (2 * 0.32**2)) * (1 - np.minimum(d, 1))
+    col = col + fill[..., None] * np.array([0.25, 0.5, 0.55]) * 0.4
+
+    col = np.clip(col, 0, 1)
+    alpha = mask * np.clip((1.02 - d) / 0.07, 0, 1)
+    rgba = np.dstack([col, np.clip(alpha, 0, 1)])
+    return Image.fromarray((rgba * 255).astype(np.uint8), "RGBA")
+
+
 def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r: float) -> None:
-    n_beads = int(round(2 * math.pi * path_r / (bead_r * 2.05)))
+    n_beads = int(round(2 * math.pi * path_r / (bead_r * 2.04)))
+    pearl = make_pearl(bead_r)
+    shadow = Image.new("RGBA", pearl.size, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shadow)
+    sd.ellipse([3, 4, pearl.size[0] - 2, pearl.size[1] - 1], fill=(0, 45, 55, 60))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(2.0))
+
     layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(layer)
     for i in range(n_beads):
         ang = 2 * math.pi * i / n_beads
         px = cx + path_r * math.cos(ang)
         py = cy + path_r * math.sin(ang)
-        x0, y0, x1, y1 = px - bead_r, py - bead_r, px + bead_r, py + bead_r
-        draw.ellipse([x0, y0, x1, y1], fill=(0, 115, 125, 255))
-        draw.ellipse([x0 + 1.4, y0 + 1.4, x1 - 1.4, y1 - 1.4], fill=(0, 170, 180, 255))
-        hr = bead_r * 0.34
-        hx, hy = px - bead_r * 0.28, py - bead_r * 0.30
-        draw.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=(235, 255, 255, 240))
+        ix = int(round(px - pearl.size[0] / 2))
+        iy = int(round(py - pearl.size[1] / 2))
+        layer.alpha_composite(shadow, (ix + 1, iy + 2))
+        layer.alpha_composite(pearl, (ix, iy))
     canvas.alpha_composite(layer)
 
 
 def draw_top_motto(canvas: Image.Image, cx: float, cy: float, text_r: float) -> None:
     words = INSTITUTE.split(" ")
     teal = (0, 140, 150)
-    font_size = 29
+    font_size = 28
     while True:
         word_imgs = []
         for wd in words:
@@ -146,7 +188,7 @@ def draw_top_motto(canvas: Image.Image, cx: float, cy: float, text_r: float) -> 
             word_imgs.append((im, max(adv, im.size[0] * 0.85)))
         gap = max(7, font_size // 4)
         total = sum(a for _, a in word_imgs) + gap * (len(word_imgs) - 1)
-        if total <= text_r * math.radians(148) or font_size <= 16:
+        if total <= text_r * math.radians(146) or font_size <= 16:
             break
         font_size -= 1
 
@@ -180,13 +222,13 @@ def main() -> None:
     canvas = Image.new("RGBA", (w, h), (255, 255, 255, 255))
     canvas = Image.alpha_composite(canvas, Image.fromarray(cleaned))
 
-    bead_r, path_r = 9.2, 410.0
+    bead_r, path_r = 15.0, 422.0
     draw_beads(canvas, cx, cy, path_r, bead_r)
-    draw_top_motto(canvas, cx, cy, path_r - bead_r - 28)
+    draw_top_motto(canvas, cx, cy, path_r - bead_r - 24)
 
-    arfa_im, _ = render_hb(ARFA, 58, (0, 55, 115))
+    arfa_im, _ = render_hb(ARFA, 56, (0, 55, 115))
     ax = int(cx - arfa_im.size[0] / 2)
-    ay = max(int(cy + path_r - bead_r * 2 - arfa_im.size[1] - 18), WING_CUT + 30)
+    ay = max(int(cy + path_r - bead_r * 2 - arfa_im.size[1] - 12), WING_CUT + 28)
     canvas.alpha_composite(arfa_im, (ax, ay))
 
     final = Image.new("RGB", (w, h), (255, 255, 255))
