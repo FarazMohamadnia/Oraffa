@@ -2,7 +2,8 @@
 """Build Erfa logo with University-of-Tehran–style white pearl ring.
 
 Typography:
-  - Motto + عرفا: IranNastaliq Fixed (classical Persian Nastaliq)
+  - Institute motto only: IranNastaliq via Pillow/libraqm (correct word shaping)
+  - عرفا: Estedad Black (clear brand mark — not Nastaliq)
 """
 
 from __future__ import annotations
@@ -11,9 +12,7 @@ import math
 from pathlib import Path
 
 import numpy as np
-import uharfbuzz as hb
-from freetype import FT_LOAD_RENDER, Face
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = Path(
@@ -21,10 +20,11 @@ SRC = Path(
     "6e9e7252-d464-4e26-8e88-58130ea3bec8.png"
 )
 FONTS = ROOT / "assets" / "fonts"
-# Classical Persian Nastaliq (dot-collision patch of IranNastaliq 2.001).
-# Not Noto/Urdu — that family looks wrong for Persian logo text.
-FONT_MOTTO = FONTS / "IranNastaliq-Fixed.ttf"
-FONT_BRAND = FONTS / "IranNastaliq-Fixed.ttf"
+# Nastaliq ONLY for the institute motto — classical Persian IranNastaliq,
+# shaped with libraqm so joins/ligatures are correct.
+FONT_MOTTO = FONTS / "IranNastaliq.ttf"
+# Brand wordmark: geometric Persian, not Nastaliq.
+FONT_BRAND = FONTS / "Estedad-Black.ttf"
 OUT_DIR = ROOT / "assets"
 ARTIFACTS = Path("/opt/cursor/artifacts")
 
@@ -34,17 +34,15 @@ WING_CUT = 651
 
 CYAN = (0, 181, 226)  # Tehran cyan #00B5E2
 BEAD_R = 19.0
-# Larger pearl path → longer text arc so motto/brand can grow.
 PATH_R = 510.0
 MARGIN = 40
-# IranNastaliq is compact — can run larger than Noto on the same arc.
-TOP_FONT = 68
-ARFA_FONT = 168
+TOP_FONT = 64
+ARFA_FONT = 120
 TEXT_CLEARANCE = 28
-TEXT_INWARD = 0.20
+TEXT_INWARD = 0.18
 ARC_SPAN_DEG = 165
 BEAD_SPACING = 0.80
-RENDER_SS = 3  # supersample FreeType bitmaps for cleaner stems
+RENDER_SS = 3  # render Nastaliq oversized then downscale
 
 
 def fit_circle(arr: np.ndarray) -> tuple[float, float]:
@@ -84,7 +82,7 @@ def clean_emblem(arr0: np.ndarray, cx: float, cy: float) -> np.ndarray:
     return out
 
 
-def render_hb(
+def render_raqm(
     text: str,
     font_size: int,
     color: tuple[int, int, int],
@@ -93,68 +91,45 @@ def render_hb(
     language: str = "fa",
     ss: int = RENDER_SS,
 ) -> tuple[Image.Image, float]:
-    """Shape with HarfBuzz, rasterize via FreeType, max-coverage + supersample."""
-    fs = font_size * ss
-    fontdata = font_path.read_bytes()
-    hb_font = hb.Font(hb.Face(fontdata))
-    hb_font.scale = (fs * 64, fs * 64)
-    buf = hb.Buffer()
-    buf.add_str(text)
-    buf.direction = "rtl"
-    buf.script = "Arab"
-    buf.language = language
-    hb.shape(hb_font, buf)
+    """Shape Persian text with Pillow+libraqm and return RGBA + advance width."""
+    fs = max(1, font_size * ss)
+    font = ImageFont.truetype(str(font_path), fs)
+    # Advance from the layout engine (correct for RTL Nastaliq).
+    try:
+        advance = float(font.getlength(text, language=language))
+    except TypeError:
+        advance = float(font.getlength(text))
 
-    face_g = Face(str(font_path))
-    face_g.set_char_size(fs * 64)
-    glyphs = []
-    pen_x = 0.0
-    box = None
-    for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
-        face_g.load_glyph(info.codepoint, FT_LOAD_RENDER)
-        bmp = face_g.glyph.bitmap
-        bw, bh = bmp.width, bmp.rows
-        gx = (pen_x + pos.x_offset) / 64 + face_g.glyph.bitmap_left
-        gy = (pos.y_offset) / 64 - face_g.glyph.bitmap_top
-        if bw and bh:
-            arr = np.array(bmp.buffer, dtype=np.uint8).reshape(bh, bw)
-            glyphs.append((gx, gy, arr))
-            x0, y0, x1, y1 = gx, gy, gx + bw, gy + bh
-            box = [x0, y0, x1, y1] if box is None else [
-                min(box[0], x0),
-                min(box[1], y0),
-                max(box[2], x1),
-                max(box[3], y1),
-            ]
-        pen_x += pos.x_advance
+    try:
+        bbox = font.getbbox(text, language=language)
+    except TypeError:
+        bbox = font.getbbox(text)
+    if bbox is None:
+        raise RuntimeError(f"empty glyph for {text!r}")
+    x0, y0, x1, y1 = bbox
+    pad = 12 * ss
+    sw = int(math.ceil(x1 - x0 + 2 * pad))
+    sh = int(math.ceil(y1 - y0 + 2 * pad))
+    img = Image.new("RGBA", (max(1, sw), max(1, sh)), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    try:
+        draw.text(
+            (pad - x0, pad - y0),
+            text,
+            font=font,
+            fill=(*color, 255),
+            language=language,
+        )
+    except TypeError:
+        draw.text((pad - x0, pad - y0), text, font=font, fill=(*color, 255))
 
-    pad = 8 * ss
-    sw = int(math.ceil(box[2] - box[0] + 2 * pad))
-    sh = int(math.ceil(box[3] - box[1] + 2 * pad))
-    cover = np.zeros((sh, sw), dtype=np.float32)
-    for gx, gy, bmp in glyphs:
-        x0 = int(round(gx - box[0] + pad))
-        y0 = int(round(gy - box[1] + pad))
-        bh, bw = bmp.shape
-        x1, y1 = max(0, x0), max(0, y0)
-        x2, y2 = min(sw, x0 + bw), min(sh, y0 + bh)
-        if x1 >= x2 or y1 >= y2:
-            continue
-        a = bmp[y1 - y0 : y2 - y0, x1 - x0 : x2 - x0].astype(np.float32) / 255
-        cover[y1:y2, x1:x2] = np.maximum(cover[y1:y2, x1:x2], a)
-
-    img = np.zeros((sh, sw, 4), dtype=np.uint8)
-    col = np.array(color, dtype=np.float32)
-    for c in range(3):
-        img[:, :, c] = (col[c] * cover).astype(np.uint8)
-    img[:, :, 3] = (np.clip(cover, 0, 1) * 255).astype(np.uint8)
-    out = Image.fromarray(img, "RGBA")
     if ss > 1:
-        out = out.resize(
-            (max(1, out.size[0] // ss), max(1, out.size[1] // ss)),
+        img = img.resize(
+            (max(1, img.size[0] // ss), max(1, img.size[1] // ss)),
             Image.Resampling.LANCZOS,
         )
-    return out, (pen_x / 64.0) / ss
+        advance /= ss
+    return img, advance
 
 
 def make_tehran_pearl(radius: float) -> Image.Image:
@@ -200,40 +175,84 @@ def draw_beads(canvas: Image.Image, cx: float, cy: float, path_r: float, bead_r:
 
 
 def draw_top_motto(canvas: Image.Image, cx: float, cy: float, bead_inner: float, font_size: int) -> None:
-    """Curved motto with IranNastaliq — each word shaped fully, then seated on the arc."""
-    words = INSTITUTE.split(" ")
+    """Curved institute motto as ONE IranNastaliq+raqm run, polar-warped onto the arc.
+
+    Full-phrase shaping keeps correct joins and natural word spacing; the warp
+    only bends the finished calligraphy onto the top arc.
+    """
     teal = (0, 110, 130)
     text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.15
     span = math.radians(ARC_SPAN_DEG)
 
     while True:
-        word_imgs = []
-        for wd in words:
-            im, adv = render_hb(wd, font_size, teal, FONT_MOTTO, language="fa")
-            word_imgs.append((im, max(adv, 1.0)))
-        gap = max(8, font_size // 4)
-        total = sum(a for _, a in word_imgs) + gap * (len(word_imgs) - 1)
-        if total <= text_r * span or font_size <= 22:
+        strip, advance = render_raqm(INSTITUTE, font_size, teal, FONT_MOTTO, language="fa")
+        width = float(strip.size[0])
+        if width <= text_r * span or font_size <= 22:
             break
         font_size -= 1
         text_r = bead_inner - TEXT_CLEARANCE - font_size * 1.15
 
-    half = total / (2 * text_r)
-    overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    cursor = 0.0
     inward = TEXT_INWARD * font_size
-    for im, adv in word_imgs:
-        mid = cursor + adv / 2
-        angle = (-math.pi / 2 + half) - mid / text_r
-        rot = math.degrees(angle) + 90
-        px = cx + (text_r - inward) * math.cos(angle)
-        py = cy + (text_r - inward) * math.sin(angle)
-        rot_im = im.rotate(-rot, expand=True, resample=Image.Resampling.BICUBIC)
-        gw, gh = rot_im.size
-        overlay.alpha_composite(rot_im, (int(px - gw / 2), int(py - gh / 2)))
-        cursor += adv + gap
-    canvas.alpha_composite(overlay)
-    print(f"top motto final size={font_size} arc={ARC_SPAN_DEG}deg")
+    base_r = text_r - inward
+    half = width / (2 * text_r)
+    arr = np.array(strip, dtype=np.float32)
+    sh, sw = arr.shape[0], arr.shape[1]
+    alpha = arr[:, :, 3]
+    row_mass = alpha.sum(axis=1)
+    base_row = int(np.argmax(row_mass)) if row_mass.max() > 0 else sh // 2
+
+    out_ss = 2
+    oh, ow = canvas.size[1] * out_ss, canvas.size[0] * out_ss
+    out = np.zeros((oh, ow, 4), dtype=np.float32)
+    band = font_size * 1.9 * out_ss
+    yy, xx = np.mgrid[0:oh, 0:ow].astype(np.float32)
+    dx = xx - cx * out_ss
+    dy = yy - cy * out_ss
+    rr = np.sqrt(dx * dx + dy * dy)
+    ang = np.arctan2(dy, dx)
+    # strip x=0 → left arc endpoint; x=sw → right arc endpoint
+    x_src = (ang - (-math.pi / 2 - half)) * text_r
+    # larger radius (toward pearls) = above baseline in the strip
+    y_src = base_row - (rr / out_ss - base_r)
+
+    mask = (
+        (ang >= (-math.pi / 2 - half - 0.02))
+        & (ang <= (-math.pi / 2 + half + 0.02))
+        & (rr >= (base_r * out_ss - band))
+        & (rr <= (base_r * out_ss + band))
+        & (x_src >= 0)
+        & (x_src < sw - 1)
+        & (y_src >= 0)
+        & (y_src < sh - 1)
+    )
+    if mask.any():
+        xs = x_src[mask]
+        ys = y_src[mask]
+        x0 = np.clip(np.floor(xs).astype(np.int32), 0, sw - 1)
+        y0 = np.clip(np.floor(ys).astype(np.int32), 0, sh - 1)
+        x1 = np.clip(x0 + 1, 0, sw - 1)
+        y1 = np.clip(y0 + 1, 0, sh - 1)
+        fx = (xs - x0)[:, None]
+        fy = (ys - y0)[:, None]
+        c00 = arr[y0, x0]
+        c10 = arr[y0, x1]
+        c01 = arr[y1, x0]
+        c11 = arr[y1, x1]
+        out[mask] = (
+            c00 * (1 - fx) * (1 - fy)
+            + c10 * fx * (1 - fy)
+            + c01 * (1 - fx) * fy
+            + c11 * fx * fy
+        )
+
+    layer = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
+    if out_ss > 1:
+        layer = layer.resize(canvas.size, Image.Resampling.LANCZOS)
+    canvas.alpha_composite(layer)
+    print(
+        f"top motto final size={font_size} arc={ARC_SPAN_DEG}deg "
+        f"font={FONT_MOTTO.name} strip={sw}x{sh} adv={advance:.0f}"
+    )
 
 
 def main() -> None:
@@ -258,9 +277,8 @@ def main() -> None:
     bead_inner = PATH_R - BEAD_R
     draw_top_motto(canvas, cx, cy, bead_inner, TOP_FONT)
 
-    arfa_im, _ = render_hb(ARFA, ARFA_FONT, (0, 40, 95), FONT_BRAND)
+    arfa_im, _ = render_raqm(ARFA, ARFA_FONT, (0, 40, 95), FONT_BRAND, language="fa", ss=2)
     ax = int(cx - arfa_im.size[0] / 2)
-    # Nastaliq has deep descenders — leave extra room above the bead ring.
     ay = max(
         int(cy + bead_inner - TEXT_CLEARANCE - arfa_im.size[1] - 8),
         WING_CUT + oy + 8,
